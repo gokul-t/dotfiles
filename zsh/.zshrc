@@ -6,8 +6,19 @@ ZSH_THEME="agnoster"  # Oh My Zsh theme; starship replaces the prompt when avail
 # Force 256color and True Color support across Tmux/Vim
 export COLORTERM="truecolor"
 
-# Common plugins and settings load before Oh My Zsh.
+# Oh My Zsh reads $plugins when it loads, so set the plugin list first.
+for config_file in ~/.config/zsh/conf.d/plugins.zsh(N) ~/.config/zsh/user-conf.d/plugins.zsh(N); do
+  source "$config_file"
+done
+
+if [[ -f "$ZSH/oh-my-zsh.sh" ]]; then
+  source "$ZSH/oh-my-zsh.sh"
+fi
+
+# Load personal configuration after Oh My Zsh so it takes precedence over the
+# aliases and settings defined by its libs and plugins.
 for config_file in ~/.config/zsh/conf.d/*.zsh(N) ~/.config/zsh/user-conf.d/*.zsh(N); do
+  [[ $config_file:t == plugins.zsh ]] && continue
   source "$config_file"
 done
 
@@ -23,10 +34,6 @@ case "$OSTYPE" in
     done
     ;;
 esac
-
-if [[ -f "$ZSH/oh-my-zsh.sh" ]]; then
-  source "$ZSH/oh-my-zsh.sh"
-fi
 # export MANPATH="/usr/local/man:$MANPATH"
 # user scripts and customizations
 # You may need to manually set your language environment
