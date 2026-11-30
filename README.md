@@ -52,6 +52,7 @@ This environment is centered around a cohesive, keyboard-centric workflow:
 
 ### Sesh Session Management
 - `prefix + T` : Open the session picker (the heart of the workflow)
+- `prefix + P` : Pick a ghq project and connect to it as a session
 - `prefix + W` : Pick a window in the current session
 - `prefix + L` : Switch to the last session
 

@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+
+repo="$(
+  ghq list --full-path |
+    fzf --prompt='Projects > ' \
+        --preview 'git -C {} status --short --branch 2>/dev/null'
+)"
+
+if [ -n "$repo" ]; then
+  sesh connect "$repo"
+fi
