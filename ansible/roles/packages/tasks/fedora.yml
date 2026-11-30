@@ -248,6 +248,19 @@
     state: present
     update_cache: true
 
+# Installing the workstation package set can pull a newer libzstd as a
+# dependency without upgrading the zstd CLI, which is a partial upgrade. The
+# CLI aborts when its compiled-in libzstd version differs from the installed
+# library, and that breaks tar --zstd (used by the mise installer). Upgrade
+# both packages together so they always stay in sync.
+- name: Keep the zstd CLI and library versions in sync
+  become: true
+  ansible.builtin.dnf:
+    name:
+      - zstd
+      - libzstd
+    state: latest
+
 - name: Install the sesh Zsh completion
   ansible.builtin.include_tasks: sesh-completion.yml
   when: "'tmux-sesh' in dotfiles_dnf_packages"
