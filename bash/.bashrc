@@ -21,7 +21,7 @@ export PATH
 
 # Catppuccin Mocha colors for fzf (matches the zsh setup).
 export FZF_DEFAULT_OPTS=" \
---color=bg+:#313244,bg:#1e1e2e,spinner:#f5e0dc,hl:#f38ba8 \
+--color=bg+:#313244,bg:-1,spinner:#f5e0dc,hl:#f38ba8 \
 --color=fg:#cdd6f4,header:#f38ba8,info:#cba6f7,pointer:#f5e0dc \
 --color=marker:#b4befe,fg+:#cdd6f4,prompt:#cba6f7,hl+:#f38ba8 \
 --color=selected-bg:#45475a \
@@ -65,12 +65,26 @@ else
 fi
 
 alias vi="vim"
-alias vim="vim"
-alias ll="ls -lah"
-alias la="ls -A"
-alias l="ls -CF"
+
+############################
+# Quality of Life Aliases
+############################
+
+if command -v eza >/dev/null 2>&1; then
+  alias ls="eza --icons always"
+fi
+alias ll="eza -lah"
+alias la="eza -A"
+alias l="eza -CF"
+
 alias ..="cd .."
 alias ...="cd ../.."
+
+if command -v bat >/dev/null 2>&1; then
+  alias cat="bat --paging=never"
+fi
+
+alias inv='nvim $(fzf -m --tmux --preview="bat --color=always {}")'
 
 if command -v terraform >/dev/null 2>&1; then
   complete -C "$(command -v terraform)" terraform
