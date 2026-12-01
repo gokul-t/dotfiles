@@ -10,7 +10,7 @@ alias vi="vim"
 ############################
 
 if command -v eza >/dev/null 2>&1; then
-  alias ls="eza --icons"
+  alias ls="eza --icons always"
 fi
 alias ll="eza -lah"
 alias la="eza -A"
