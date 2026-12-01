@@ -4,8 +4,10 @@ dotfiles_profile_stow_packages:
   - alacritty
   - bash
   - bin
+  - btop
   - code
   - delta
+  - eza
   - ghostty
   - gh
   - git
