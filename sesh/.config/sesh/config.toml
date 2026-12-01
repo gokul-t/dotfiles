@@ -5,7 +5,6 @@ name = "Dotfiles 📁"
 path = "~/.dotfiles"
 icon = "🏠"
 startup_command = "nvim"
-preview_command = "bat --color=always ~/.dotfiles/README.md"
 windows = [ "parent-and-child", "ai" ]
 
 [[session]]
@@ -13,14 +12,14 @@ name = "Notes 📓"
 path = "~/Documents/notes"
 startup_command = "nvim"
 icon = "📓"
-windows = [ "yazi"]
+windows = [ "files"]
 
 [[session]]
 name = "Downloads 📥"
 path = "~/Downloads"
 icon = "📥"
 startup_command = "curl wttr.in"
-windows = [ "yazi"]
+windows = [ "files"]
 
 [[wildcard]]
 pattern = "~/Developer/*/*/*"
@@ -41,7 +40,7 @@ startup_command = "nvim"
 windows = [ "shell", "ai"]
 
 [[window]]
-name = "nvim"
+name = "editor"
 startup_script = "nvim"
 
 [[window]]
@@ -65,14 +64,14 @@ name = "lazygit"
 startup_script = "lazygit"
 
 [[window]]
-name = "yazi"
+name = "files"
 startup_script = "yazi"
 
 [[window]]
 name = "parent-and-child"
 startup_script = "git status"
-# panes = [ "dotfiles-parent-pane", "dotfiles-private-pane" ]
-# layout = "main-vertical"
+panes = [ "dotfiles-parent-pane", "dotfiles-private-pane" ]
+layout = "main-vertical"
 
 [[pane]]
 name = "dotfiles-parent-pane"
