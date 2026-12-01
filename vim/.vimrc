@@ -31,10 +31,17 @@ set scrolloff=3
 " Command line completion options
 set showcmd
 set wildmenu
-" Colors
+" Colors — Catppuccin Mocha (matches Ghostty, tmux, and nvim)
 set background=dark
-let g:solarized_termcolors=256
-let g:solarized_termtrans=1
+if has('termguicolors')
+  set termguicolors
+endif
+" Load the bundled theme; stay quiet if the package is not linked yet.
+silent! colorscheme catppuccin_mocha
+" Keep the editor background transparent like the rest of the setup.
+highlight Normal guibg=NONE ctermbg=NONE
+highlight NonText guibg=NONE ctermbg=NONE
+highlight EndOfBuffer guibg=NONE ctermbg=NONE
 
 " Remappings
 " Exit insert mode by double tapping uppercase J

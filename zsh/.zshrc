@@ -3,6 +3,12 @@
 export ZSH="$HOME/.oh-my-zsh"
 ZSH_THEME="agnoster"  # Oh My Zsh theme; starship replaces the prompt when available
 
+# Catppuccin Mocha for zsh-syntax-highlighting. This must be sourced before
+# Oh My Zsh activates the plugin, otherwise the colors are applied too late.
+if [[ -r ~/.config/zsh/catppuccin_mocha-zsh-syntax-highlighting.zsh ]]; then
+  source ~/.config/zsh/catppuccin_mocha-zsh-syntax-highlighting.zsh
+fi
+
 # Force 256color and True Color support across Tmux/Vim
 export COLORTERM="truecolor"
 
