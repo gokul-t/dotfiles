@@ -4,7 +4,7 @@ This is a GNU Stow-based dotfiles collection for a developer workstation. **This
 
 Repository purpose: Configuration packages linked into `$HOME` via Ansible and Stow.
 
-The key concept: top-level directories are individual Stow packages. Each package mirrors the target app/tool layout (`zsh`, `tmux`, `nvim`, `git`, `alacritty`, `lazygit`, etc.), and `ansible/site.yml` orchestrates installation and linking.
+The key concept: top-level directories are individual Stow packages. Each package mirrors the target app/tool layout (`zsh`, `tmux`, `nvim`, `git`, `ghostty`, `lazygit`, etc.), and `ansible/site.yml` orchestrates installation and linking.
 
 ## Build, test, and lint commands
 
@@ -48,7 +48,7 @@ When changing a single config package, prefer validating that package with `stow
 
 - `ansible/site.yml` is the main provisioning entry point. It validates the selected profile and dispatches to OS-specific package installs, `stow`, and user-tool setup.
 - `ansible/roles/stow/tasks/main.yml` is the critical link step: it discovers top-level package directories, filters the selected packages from `ansible/profiles/*.yml`, and runs `stow --dir ... --target ... --stow` for each one.
-- `ansible/profiles/*.yml` defines the package list for each profile. The default profile contains the active tool set (for example `alacritty`, `bash`, `git`, `nvim`, `tmux`, `zsh`, `starship`, `yazi`, `claude`, etc.). Personal and work are private overlays layered on the default profile.
+- `ansible/profiles/*.yml` defines the package list for each profile. The default profile contains the active tool set (for example `ghostty`, `bash`, `git`, `nvim`, `tmux`, `zsh`, `starship`, `yazi`, `claude`, etc.). Personal and work are private overlays layered on the default profile.
 - `ansible/roles/user-tools/tasks/main.yml` installs additional user-space tools such as Oh My Zsh, TPM, LazyVim/Idea plugins, and `mise`.
 - `ansible/packages/` holds OS-specific package manifests; `ansible/containers/test-stow.sh` checks that package selection works with disposable targets.
 - Top-level directories such as `nvim/`, `tmux/`, `zsh/`, `git/`, `code/`, and `ghostty/` are the actual config packages, not application source trees.

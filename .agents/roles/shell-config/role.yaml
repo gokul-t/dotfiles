@@ -23,7 +23,6 @@ packages:
   - lazygit
   - yazi
   - ghostty
-  - alacritty
   - bin
 
 validation:

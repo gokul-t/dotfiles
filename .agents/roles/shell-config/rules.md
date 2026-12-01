@@ -12,7 +12,6 @@
 | `lazygit/` | Git TUI |
 | `yazi/` | File manager TUI |
 | `ghostty/` | Terminal emulator config |
-| `alacritty/` | Alternative terminal config |
 | `bin/` | User-space tools |
 
 ## Key Bindings
