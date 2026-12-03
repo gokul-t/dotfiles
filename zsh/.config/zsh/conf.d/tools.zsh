@@ -4,5 +4,10 @@ if command -v fzf >/dev/null 2>&1; then
 fi
 
 n() {
-    echo "- $(date '+%Y-%m-%d %H:%M') | $*" >> ~/Documents/notes/inbox.md
+    if (( $# == 0 )); then
+        "${EDITOR:-vi}" "$HOME/Documents/notes/inbox.md"
+        return
+    fi
+
+    echo "- $(date '+%Y-%m-%d %H:%M') | $*" >> "$HOME/Documents/notes/inbox.md"
 }
