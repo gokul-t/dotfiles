@@ -3,6 +3,13 @@ git:
     - colorArg: always
       command: delta --dark --paging=never --side-by-side
 
+customCommands:
+  - key: M
+    context: files
+    command: git mergetool --tool=nvimdiff --no-prompt -- {{.SelectedFile.Name | quote}}
+    description: Resolve conflict with Neovim's merge view (LOCAL, BASE, REMOTE, MERGED)
+    output: terminal
+
 # Catppuccin Mocha (blue accent) — matches yazi/eza and nvim's UI.
 gui:
   nerdFontsVersion: "3"

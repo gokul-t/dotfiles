@@ -11,7 +11,7 @@
   defaultBranch = main
 
 [merge]
-	conflictStyle = zdiff3
+	conflictStyle = merge
 
 [include]
   path = .identity.conf
