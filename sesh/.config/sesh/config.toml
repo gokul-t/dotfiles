@@ -4,7 +4,7 @@
 name = "Dotfiles 📁"
 path = "~/.dotfiles"
 icon = "🏠"
-startup_command = "nvim"
+startup_command = "nvim ./README.md"
 windows = [ "parent-and-child", "ai" ]
 
 [[session]]
@@ -18,13 +18,13 @@ windows = [ "files"]
 name = "Downloads 📥"
 path = "~/Downloads"
 icon = "📥"
-startup_command = "curl wttr.in"
+startup_command = "ll"
 windows = [ "files"]
 
 [[wildcard]]
 pattern = "~/Developer/*/*/*"
 icon = ""
-startup_command = "nvim"
+startup_command = "nvim ./README.md"
 windows = [ "git", "ai"]
 
 [[wildcard]]
