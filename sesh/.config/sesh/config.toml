@@ -5,7 +5,7 @@ name = "Dotfiles 📁"
 path = "~/.dotfiles"
 icon = "🏠"
 startup_command = "nvim ./README.md"
-windows = [ "parent-and-child", "ai" ]
+windows = [ "main & sub", "ai" ]
 
 [[session]]
 name = "Notes 📓"
@@ -68,16 +68,16 @@ name = "files"
 startup_script = "yazi"
 
 [[window]]
-name = "parent-and-child"
+name = "main & sub"
 startup_script = "git status"
-panes = [ "dotfiles-parent-pane", "dotfiles-private-pane" ]
+panes = [ "dot-main-pane", "dot-sub-pane" ]
 layout = "main-vertical"
 
 [[pane]]
-name = "dotfiles-parent-pane"
+name = "dot-main-pane"
 startup_command = "git status"
 focus = true
 
 [[pane]]
-name = "dotfiles-private-pane"
+name = "dot-sub-pane"
 startup_command = "cd ./$DOTFILES_PROFILE && git status"
