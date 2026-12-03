@@ -50,6 +50,12 @@ This environment is centered around a cohesive, keyboard-centric workflow:
 - `prefix + h/v` : Split window horizontally/vertically
 - `Ctrl + h/j/k/l` : Seamless navigation between tmux panes and Neovim splits
 
+### CLI/TUI Scrolling
+- `Ctrl + Alt + U` / `Ctrl + Alt + D` (`Ctrl + Option` on macOS) : Scroll up/down in Copilot CLI, OpenCode, and Claude Code (fullscreen renderer)
+- `prefix + [` : Enter tmux copy mode to browse pane history; use the same scroll keys, then `q` to exit
+
+Ghostty translates the scroll chords to page-up/page-down events. OpenCode keeps its half-page scroll behavior; Claude Code's conversation scrolling requires fullscreen rendering.
+
 ### Sesh Session Management
 - `prefix + T` : Open the session picker (the heart of the workflow)
 - `prefix + P` : Pick a ghq project and connect to it as a session

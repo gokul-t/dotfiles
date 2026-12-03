@@ -18,6 +18,11 @@ mouse-hide-while-typing = true
 macos-option-as-alt = true
 shell-integration = zsh
 
+# Option is Alt on macOS (macos-option-as-alt above).
+# Ergonomic scroll keys for TUIs that use PageUp/PageDown.
+keybind = ctrl+alt+u=csi:5~
+keybind = ctrl+alt+d=csi:6~
+
 command = /bin/sh -l -c 'if [ "$(uname)" = Darwin ]; then PATH="/opt/homebrew/bin:$PATH"; fi; exec tmux new -A'
 
 
