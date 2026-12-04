@@ -1,0 +1,6 @@
+---
+collections:
+  # Ubuntu 24.04 ships ansible-core 2.16, so stay on the 11.x line
+  # (12.x+ requires ansible-core >= 2.17).
+  - name: community.general
+    version: ">=11.0.0,<12.0.0"

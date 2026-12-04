@@ -113,7 +113,11 @@ Work and personal settings are mutually exclusive. Select work mode:
 The automated setup is a wrapper around a set of manual steps. If you are curious about exactly what is being installed or want to perform a specific step manually, please refer to the **[Manual Installation Guide](INSTALL_MANUAL.md)**.
 
 ### Manual Playbook Execution
-If you already have Ansible installed and want to run the playbook manually:
+If you already have Ansible installed and want to run the playbook manually, install the required collection first:
+```sh
+ansible-galaxy collection install -r ansible/requirements.yml
+```
+Then run the playbook:
 ```sh
 # Fedora/Ubuntu/Debian/RedHat-family
 ansible-playbook -i ansible/inventory.ini ansible/site.yml --ask-become-pass

@@ -242,6 +242,7 @@ if [[ "$dotfiles_private_enabled" == true ]]; then
 fi
 
 cd "$DOTFILES_DIR"
+ansible-galaxy collection install -r ansible/requirements.yml
 ansible_args=(-i ansible/inventory.ini ansible/site.yml)
 if [[ "$platform" != "macos" ]]; then
   ansible_args+=(--ask-become-pass)

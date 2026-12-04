@@ -29,6 +29,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y ansible-core python3-yaml
 
+      - name: Install Ansible collections
+        run: ansible-galaxy collection install -r ansible/requirements.yml
+
       - name: Parse Ansible YAML files
         run: |
           /usr/bin/python3 - <<'PY'
@@ -55,6 +58,9 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y ansible-core stow
+
+      - name: Install Ansible collections
+        run: ansible-galaxy collection install -r ansible/requirements.yml
 
       - name: Check Stow selection against disposable targets
         run: bash ansible/containers/test-stow.sh

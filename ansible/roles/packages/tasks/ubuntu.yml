@@ -323,33 +323,11 @@
       }}
   when: dotfiles_install_snap_apps | bool
 
-- name: List installed Snaps
-  become: true
-  ansible.builtin.command:
-    argv:
-      - snap
-      - list
-      - --unicode=never
-  register: dotfiles_ubuntu_installed_snaps_output
-  changed_when: false
-  when: dotfiles_install_snap_apps | bool
-
-- name: Parse installed Snap names
-  ansible.builtin.set_fact:
-    dotfiles_ubuntu_installed_snaps: >-
-      {{
-        dotfiles_ubuntu_installed_snaps_output.stdout_lines[1:]
-        | map('split')
-        | map('first')
-        | list
-      }}
-  when: dotfiles_install_snap_apps | bool
-
 - name: Install missing Ubuntu Snaps
   become: true
-  ansible.builtin.command:
-    argv: "{{ ['snap', 'install'] + item.split() }}"
+  community.general.snap:
+    name: "{{ item.split()[0] }}"
+    classic: "{{ '--classic' in item.split() }}"
+    state: present
   loop: "{{ dotfiles_ubuntu_snaps | default([]) }}"
-  when:
-    - dotfiles_install_snap_apps | bool
-    - item.split()[0] not in dotfiles_ubuntu_installed_snaps
+  when: dotfiles_install_snap_apps | bool
