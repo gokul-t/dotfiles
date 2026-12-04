@@ -64,13 +64,6 @@ curl -fsSL https://raw.githubusercontent.com/gokul-t/dotfiles/main/ansible/boots
 
 ## ⚙️ Customization
 
-### Skipping Tools
-If you want to skip specific tools (e.g., the `bin` manager), you can pass extra variables to the playbook:
-```sh
-# Example: Skip the bin manager
-ansible-playbook -i ansible/inventory.ini ansible/site.yml -e '{"dotfiles_skip_tools":["bin"]}'
-```
-
 ### Choosing Stow Packages
 Each profile declares its default packages in `ansible/profiles/<profile>.yml` (`dotfiles_profile_stow_packages`); new top-level directories are not linked until added there. The `personal` and `work` overlays layer the default profile plus their private overlay. Override or exclude packages per run:
 ```sh
@@ -81,7 +74,6 @@ ansible-playbook -i ansible/inventory.ini ansible/site.yml --tags stow \
 - Unknown package names fail. Existing conflicting files are left untouched and reported (`-e dotfiles_stow_strict=true` fails instead).
 - `dotfiles_stow_target` only changes where configs are linked, not where tool installers write.
 - Package installation, config linking (`--tags stow`) and user tools (`--tags tools`) are separate steps; linking fewer packages does not install fewer applications.
-- `dotfiles_skip_tools` currently supports only `bin`.
 
 ### Personal and Work Settings
 
@@ -107,33 +99,6 @@ Work and personal settings are mutually exclusive. Select work mode:
 - Selecting a different mode later is not an undo: old links remain. Remove work links with `stow --dir ~/.dotfiles --target ~ --delete work`; personal links with `stow --dir ~/.dotfiles --target ~ --delete personal`.
 
 
-### Package Drift Report
-Package manifests are curated by hand; a dump of everything installed would pull in dependencies, OS defaults, and machine-specific tools. Instead, a read-only report shows what differs:
-```sh
-user-installed-packages report --manifest-dir ~/.dotfiles/ansible/packages \
-  --apt-manifest apt-packages.txt \
-  --apt-manifest ~/.dotfiles/personal/ansible/packages/apt-packages.txt \
-  --snap-manifest snap-packages.txt \
-  --snap-manifest ~/.dotfiles/personal/ansible/packages/snap-packages.txt
-```
-The [user-installed-packages](https://github.com/gokul-t/user-installed-packages) project provides the report command and the explicit APT/DNF package detection it uses. The playbook installs it through the [`bin`](https://github.com/marcosnils/bin) binary manager into the user-local bin directory (`~/.local/bin`) on macOS, Fedora, and Ubuntu/Debian.
-- `+` lines are installed (explicitly) but not in the manifest; `-` lines are in the manifest but not installed here (possibly intentional). Review and edit the corresponding file in `ansible/packages/` or, for personal entries, `personal/ansible/packages/`. Nothing is installed, removed, or committed by the report.
-- Covers Homebrew formulae/casks/taps and Brewfile VS Code extensions (macOS), DNF + Flatpak (Fedora), APT + Snap (Ubuntu/Debian). Options: `--skip NAME`, `--no-flatpak`, `--no-snap`. Mise runtimes, plugins, and manually downloaded binaries are not covered.
-- `--manifest-dir` defaults to `./ansible/packages`. Per-package options (`--dnf-manifest`, `--apt-manifest`, `--flatpak-manifest`, `--snap-manifest`, `--brewfile`) accept paths or filenames relative to that directory, and may be repeated to compare shared and private manifests together. Personal mode passes the public and private manifest paths directly to the report command; no copied/merged report manifests are needed.
-- The DNF check compares only command-line-installed (`reason=User`) packages. OS-image packages are detected from the earliest dnf history transactions (falling back to an install-time window on machines without usable history). Group and dependency installs (including image group installs) and kernels installed by system updates are not compared.
-- Detection for DNF and APT uses the user-installed-packages library; see its README for the exact algorithm and known limitations (e.g. the apt check subtracts the installer-recorded base set from `/var/log/installer/initial-status.gz`, and image group installs can never be told apart in general). Degradations (missing installer log, missing dnf history) are surfaced as warnings in the report notes.
-- Exit status `2` means a source was unavailable or failed, so its section is incomplete (it never produces false "missing" entries).
-
-Optional weekly report (off by default; Mondays 09:00 via a per-user LaunchAgent on macOS, a systemd user timer on Linux). The latest report is written to `~/.local/state/dotfiles/package-report.txt`:
-```sh
-ansible-playbook -i ansible/inventory.ini ansible/site.yml --tags package-report -e dotfiles_package_report_schedule=true
-# Without a systemd user manager (e.g. some WSL setups), also allow a cron job:
-#   -e dotfiles_package_report_cron_fallback=true
-# Disable and remove the job:
-ansible-playbook -i ansible/inventory.ini ansible/site.yml --tags package-report
-```
-The machine must be on and logged in; cron does not replay missed runs, systemd timers do (`Persistent=true`).
-
 ---
 
 ### WSL & macOS Notes
@@ -154,7 +119,7 @@ If you already have Ansible installed and want to run the playbook manually:
 ansible-playbook -i ansible/inventory.ini ansible/site.yml --ask-become-pass
 
 # macOS
-ansible-playbook -i ansible/inventory.ini ansible/site.yml -e '{"dotfiles_skip_tools":["bin"]}'
+ansible-playbook -i ansible/inventory.ini ansible/site.yml
 ```
 
 To run the **server profile** manually:

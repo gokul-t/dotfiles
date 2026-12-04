@@ -30,9 +30,3 @@
         name: user-tools
       when: dotfiles_profile in ["default", "personal", "work"]
       tags: [tools]
-
-    - name: Schedule optional package drift reports
-      ansible.builtin.import_role:
-        name: reports
-      when: dotfiles_profile in ["default", "personal", "work"]
-      tags: [package-report]
