@@ -3,9 +3,13 @@
 [settings]
 
 [tools]
+ghq = "latest"
 go = "latest"
 java = "latest"
+lazygit = "latest"
 maven = "latest"
 node = "latest"
 python = "latest"
 rust = "latest"
+uv = "latest"
+worktrunk = "latest"

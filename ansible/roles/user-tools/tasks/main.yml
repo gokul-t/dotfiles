@@ -46,9 +46,6 @@
     state: directory
     mode: "0755"
 
-- name: Install bin and configured binaries
-  ansible.builtin.import_tasks: bin.yml
-
 - name: Install mise and configured runtimes
   ansible.builtin.import_tasks: mise.yml
 

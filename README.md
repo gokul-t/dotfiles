@@ -14,7 +14,7 @@ Depending on your preference and system, choose one of the following paths:
 ## 🗂️ Repository Layout
 
 - Top-level tool directories (`zsh`, `tmux`, `nvim`, ...) are Stow packages laid out like `$HOME`; defaults are listed per profile in `ansible/profiles/`.
-- `ansible/` holds provisioning, OS package manifests (`ansible/packages/`), and container tests. Package drift reporting is provided by [user-installed-packages](https://github.com/gokul-t/user-installed-packages) (see [INSTALL_AUTOMATED.md](INSTALL_AUTOMATED.md)).
+- `ansible/` holds provisioning, OS package manifests (`ansible/packages/`), and container tests.
 - `vimium/` and `windows/` are exports imported manually, not linked.
 
 ---
