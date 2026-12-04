@@ -51,6 +51,15 @@
   environment:
     MISE_CONFIG_DIR: "{{ dotfiles_stow_target }}/.config/mise"
 
+- name: Select mise tools that the native package manager provides
+  ansible.builtin.set_fact:
+    dotfiles_mise_disabled_tools: >-
+      {{
+        ['uv', 'lazygit']
+        if ansible_facts['distribution'] == 'Fedora'
+        else []
+      }}
+
 - name: Install the configured tools with mise
   ansible.builtin.command:
     argv:
@@ -68,6 +77,7 @@
     )
   environment:
     MISE_CONFIG_DIR: "{{ dotfiles_stow_target }}/.config/mise"
+    MISE_DISABLE_TOOLS: "{{ dotfiles_mise_disabled_tools | join(',') }}"
 
 - name: Warn when Rust installation hits the known Rustup SIGILL bug
   ansible.builtin.debug:
