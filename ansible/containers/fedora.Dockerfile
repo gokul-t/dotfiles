@@ -16,6 +16,8 @@ RUN dnf install -y \
 WORKDIR /workspace
 COPY . /workspace
 
+RUN ansible-galaxy collection install -r ansible/requirements.yml -p /usr/share/ansible/collections
+
 ENV DOTFILES_ANSIBLE_EXTRA_VARS='{"dotfiles_install_flatpak_apps":false,"dotfiles_private_enabled":false,"dotfiles_fedora_skip_packages":["code","google-chrome-stable","gnome-tweaks","yazi","starship","ghostty","syncthing","vlc","fedy","tailscale"],"dotfiles_stow_target":"/tmp/dotfiles-test-home"}'
 
 ENV DOTFILES_POST_CHECK=ansible/containers/verify-workstation.sh

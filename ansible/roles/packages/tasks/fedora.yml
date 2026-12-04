@@ -143,103 +143,14 @@
     - ansible_facts['architecture'] == "x86_64"
     - "'google-chrome-stable' in dotfiles_dnf_packages"
 
-- name: Check which Copr repositories are enabled
-  ansible.builtin.stat:
-    path: "/etc/yum.repos.d/_copr:copr.fedorainfracloud.org:{{ item.repo | replace('/', ':') }}.repo"
+- name: Enable required Copr repositories
+  become: true
+  community.general.copr:
+    name: "{{ item.repo }}"
+    state: enabled
   loop: "{{ dotfiles_fedora_copr_repos | selectattr('package', 'in', dotfiles_dnf_packages) | list }}"
   loop_control:
     label: "{{ item.repo }}"
-  register: dotfiles_copr_repo_status
-
-- name: Enable required Copr repositories
-  become: true
-  ansible.builtin.command:
-    argv:
-      - dnf
-      - copr
-      - enable
-      - --assumeyes
-      - "{{ item.item.repo }}"
-  loop: "{{ dotfiles_copr_repo_status.results }}"
-  loop_control:
-    label: "{{ item.item.repo }}"
-  when: not item.stat.exists
-
-- name: Check whether the Starship Copr repository is enabled
-  ansible.builtin.stat:
-    path: /etc/yum.repos.d/_copr:copr.fedorainfracloud.org:atim:starship.repo
-  register: dotfiles_starship_copr_repo
-  when: "'starship' in dotfiles_dnf_packages"
-
-- name: Enable the Starship Copr repository
-  become: true
-  ansible.builtin.command:
-    argv:
-      - dnf
-      - copr
-      - enable
-      - --assumeyes
-      - atim/starship
-  when:
-    - "'starship' in dotfiles_dnf_packages"
-    - not dotfiles_starship_copr_repo.stat.exists
-
-- name: Check whether the Ghostty Copr repository is enabled
-  ansible.builtin.stat:
-    path: /etc/yum.repos.d/_copr:copr.fedorainfracloud.org:scottames:ghostty.repo
-  register: dotfiles_ghostty_copr_repo
-  when: "'ghostty' in dotfiles_dnf_packages"
-
-- name: Enable the Ghostty Copr repository
-  become: true
-  ansible.builtin.command:
-    argv:
-      - dnf
-      - copr
-      - enable
-      - --assumeyes
-      - scottames/ghostty
-  when:
-    - "'ghostty' in dotfiles_dnf_packages"
-    - not dotfiles_ghostty_copr_repo.stat.exists
-
-- name: Check whether the LazyGit Copr repository is enabled
-  ansible.builtin.stat:
-    path: /etc/yum.repos.d/_copr:copr.fedorainfracloud.org:dejan:lazygit.repo
-  register: dotfiles_lazygit_copr_repo
-  when: "'lazygit' in dotfiles_dnf_packages"
-
-- name: Enable the LazyGit Copr repository
-  become: true
-  ansible.builtin.command:
-    argv:
-      - dnf
-      - copr
-      - enable
-      - --assumeyes
-      - dejan/lazygit
-  when:
-    - "'lazygit' in dotfiles_dnf_packages"
-    - not dotfiles_lazygit_copr_repo.stat.exists
-
-- name: Check whether the Yazi Copr repository is enabled
-  ansible.builtin.stat:
-    path: /etc/yum.repos.d/_copr:copr.fedorainfracloud.org:lihaohong:yazi.repo
-  register: dotfiles_yazi_copr_repo
-  when: "'yazi' in dotfiles_dnf_packages"
-
-- name: Enable the Yazi Copr repository
-  become: true
-  ansible.builtin.command:
-    argv:
-      - dnf
-      - copr
-      - enable
-      - --assumeyes
-      - lihaohong/yazi
-  when:
-    - "'yazi' in dotfiles_dnf_packages"
-    - not dotfiles_yazi_copr_repo.stat.exists
 
 - name: Install Fedora packages
   become: true
@@ -304,67 +215,29 @@
       }}
   when: dotfiles_install_flatpak_apps | bool
 
-- name: List configured system Flatpak remotes
-  become: true
-  ansible.builtin.command:
-    argv:
-      - flatpak
-      - remote-list
-      - --system
-      - --columns=name
-  register: dotfiles_flatpak_remotes
-  changed_when: false
-  when: dotfiles_install_flatpak_apps | bool
-
 - name: Add required system Flatpak remotes
   become: true
-  ansible.builtin.command:
-    argv:
-      - flatpak
-      - remote-add
-      - --system
-      - --if-not-exists
-      - "{{ item.name }}"
-      - "{{ item.url }}"
+  community.general.flatpak_remote:
+    name: "{{ item.name }}"
+    flatpakrepo_url: "{{ item.url }}"
+    method: system
+    state: present
   loop:
     - name: flathub
       url: https://dl.flathub.org/repo/flathub.flatpakrepo
     - name: fedora
       url: https://dl.fedoraproject.org/pub/flatpak/repo/fedora.flatpakrepo
-  when:
-    - dotfiles_install_flatpak_apps | bool
-    - item.name not in dotfiles_flatpak_remotes.stdout_lines
-
-- name: List installed system Flatpak applications
-  become: true
-  ansible.builtin.command:
-    argv:
-      - flatpak
-      - list
-      - --system
-      - --app
-      - --columns=application
-  register: dotfiles_installed_flatpak_apps
-  changed_when: false
   when: dotfiles_install_flatpak_apps | bool
 
 - name: Install missing Flatpak applications
   become: true
-  ansible.builtin.command:
-    argv:
-      - dbus-run-session
-      - --
-      - flatpak
-      - install
-      - --system
-      - --assumeyes
-      - --noninteractive
-      - "{{ item.split()[0] }}"
-      - "{{ item.split()[1] }}"
+  community.general.flatpak:
+    name: "{{ item.split()[1] }}"
+    remote: "{{ item.split()[0] }}"
+    method: system
+    state: present
   loop: "{{ dotfiles_flatpak_apps }}"
-  when:
-    - dotfiles_install_flatpak_apps | bool
-    - item.split()[1] not in dotfiles_installed_flatpak_apps.stdout_lines
+  when: dotfiles_install_flatpak_apps | bool
 
 - name: Create user font directory
   ansible.builtin.file:

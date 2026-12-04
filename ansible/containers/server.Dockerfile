@@ -18,6 +18,8 @@ RUN useradd -m -s /bin/bash dotuser \
 WORKDIR /workspace
 COPY --chown=dotuser:dotuser . /workspace
 
+RUN ansible-galaxy collection install -r ansible/requirements.yml -p /usr/share/ansible/collections
+
 USER dotuser
 ENV HOME=/home/dotuser \
     DOTFILES_ANSIBLE_EXTRA_VARS='{"dotfiles_profile":"server"}' \
