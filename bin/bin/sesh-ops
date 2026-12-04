@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Usage: sesh-ops                  pick from ~/ops/scripts/compose}/*
-#        sesh-ops <s/c> <name>     create ~/ops/scripts/compose/<name> and connect
+# Usage: sesh-ops                 pick from ~/ops/{scripts,compose}/*
+#        sesh-ops <s|c> <name>    create ~/ops/<scripts|compose>/<name> and connect
 
 ops="$HOME/ops"
 
@@ -17,8 +17,8 @@ fi
 
 dir="$(
   find "$ops"/scripts "$ops"/compose -mindepth 1 -maxdepth 1 -type d -print 2>/dev/null |
-    sed  "s|^$ops/||" |
-    fzf --prompt='Ops > ' --preview="ls -A ${ops}/{}"
+    sed "s|^$ops/||" |
+    fzf --prompt='Ops > ' --preview="ls -A $ops/{}"
 )"
 
 [ -n "$dir" ] && sesh connect "$ops/$dir"
