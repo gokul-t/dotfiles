@@ -1,0 +1,171 @@
+---
+- name: Install locales package
+  become: true
+  ansible.builtin.apt:
+    name: locales
+    state: present
+
+- name: Ensure UTF-8 locale is available
+  become: true
+  ansible.builtin.command:
+    argv:
+      - locale-gen
+      - en_US.UTF-8
+  when:
+    - ansible_facts['os_family'] == 'Debian'
+    - ansible_facts['distribution'] != 'Fedora'
+  changed_when: false
+  tags: [packages]
+
+- name: Create locale configuration file
+  become: true
+  ansible.builtin.lineinfile:
+    path: /etc/default/locale
+    regexp: '^LANG='
+    line: 'LANG=en_US.UTF-8'
+    backup: true
+  when: ansible_facts['os_family'] == 'Debian'
+  tags: [packages]
+
+- name: Read Ubuntu package manifest
+  ansible.builtin.set_fact:
+    dotfiles_ubuntu_packages_all: >-
+      {{
+        lookup('ansible.builtin.file', dotfiles_repo_path ~ '/ansible/packages/apt-packages.txt')
+        .splitlines()
+        | map('trim')
+        | reject('match', '^#')
+        | reject('equalto', '')
+        | list
+      }}
+
+- name: Read private overlay Ubuntu package manifest
+  ansible.builtin.set_fact:
+    dotfiles_ubuntu_overlay_packages: >-
+      {{
+        ((lookup('ansible.builtin.file', dotfiles_private_path ~ '/ansible/packages/apt-packages.txt', errors='ignore') | default('', true))).splitlines()
+         | map('trim') | reject('match', '^#') | reject('equalto', '') | list
+         if ('apt-packages.txt' in (dotfiles_private_package_manifests | default([]))) else []
+      }}
+  when: dotfiles_private_enabled | bool
+
+- name: Combine and filter Ubuntu APT packages
+  ansible.builtin.set_fact:
+    dotfiles_ubuntu_packages_all: >-
+      {{
+        dotfiles_ubuntu_packages_all
+        | union(dotfiles_ubuntu_overlay_packages | default([]))
+        | reject('in', dotfiles_ubuntu_skip_packages)
+        | list
+      }}
+
+- name: Select Ubuntu packages for this architecture
+  ansible.builtin.set_fact:
+    dotfiles_ubuntu_packages_all: >-
+      {{
+        dotfiles_ubuntu_packages_all
+        | reject('equalto', 'google-chrome-stable')
+        | list
+        if ansible_facts['architecture'] != 'x86_64'
+        else dotfiles_ubuntu_packages_all
+      }}
+
+- name: Select Ubuntu APT packages
+  ansible.builtin.set_fact:
+    dotfiles_ubuntu_packages: >-
+      {{
+        dotfiles_ubuntu_packages_all
+        | reject('in', ['tmux-sesh'])
+        | list
+      }}
+
+- name: Create APT keyring directory for Google Chrome
+  become: true
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    mode: "0755"
+  when:
+    - "'google-chrome-stable' in dotfiles_ubuntu_packages_all"
+    - ansible_facts['architecture'] == "x86_64"
+
+- name: Download Google Linux package signing key
+  become: true
+  ansible.builtin.get_url:
+    url: https://dl.google.com/linux/linux_signing_key.pub
+    dest: /etc/apt/keyrings/google-chrome.asc
+    mode: "0644"
+  when:
+    - "'google-chrome-stable' in dotfiles_ubuntu_packages_all"
+    - ansible_facts['architecture'] == "x86_64"
+
+- name: Configure the Google Chrome APT repository
+  become: true
+  ansible.builtin.apt_repository:
+    repo: "deb [arch=amd64 signed-by=/etc/apt/keyrings/google-chrome.asc] https://dl.google.com/linux/chrome/deb/ stable main"
+    filename: google-chrome
+    state: present
+  when:
+    - "'google-chrome-stable' in dotfiles_ubuntu_packages_all"
+    - ansible_facts['architecture'] == "x86_64"
+
+- name: Create APT keyring directory for eza
+  become: true
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    mode: "0755"
+  when:
+    - "'eza' in dotfiles_ubuntu_packages_all"
+
+- name: Install GPG package for eza APT repository
+  become: true
+  ansible.builtin.apt:
+    name: gnupg
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  when:
+    - "'eza' in dotfiles_ubuntu_packages_all"
+
+- name: Download eza APT signing key
+  become: true
+  ansible.builtin.get_url:
+    url: https://raw.githubusercontent.com/eza-community/eza/main/deb.asc
+    dest: /tmp/eza-deb.asc
+    mode: "0644"
+  when:
+    - "'eza' in dotfiles_ubuntu_packages_all"
+
+- name: Dearmor eza APT signing key
+  become: true
+  changed_when: false
+  ansible.builtin.command:
+    argv:
+      - gpg
+      - --batch
+      - --yes
+      - --dearmor
+      - -o
+      - /etc/apt/keyrings/gierens.gpg
+      - /tmp/eza-deb.asc
+  when:
+    - "'eza' in dotfiles_ubuntu_packages_all"
+
+- name: Set permissions for eza APT keyring
+  become: true
+  ansible.builtin.file:
+    path: /etc/apt/keyrings/gierens.gpg
+    state: file
+    mode: "0644"
+  when:
+    - "'eza' in dotfiles_ubuntu_packages_all"
+
+- name: Configure the eza APT repository
+  become: true
+  ansible.builtin.apt_repository:
+    repo: "deb [signed-by=/etc/apt/keyrings/gierens.gpg] http://deb.gierens.de stable main"
+    filename: gierens
+    state: present
+  when:
+    - "'eza' in dotfiles_ubuntu_packages_all"
