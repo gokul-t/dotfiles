@@ -1,34 +1,11 @@
 #!/usr/bin/env bash
 
-root="$(ghq root)/"
-
-# Show paths relative to the ghq root (github.com/owner/repo) so the project
-# name stays visible on narrow terminals, but keep the full path for sesh.
-repos="$(
+repo="$(
   ghq list --full-path |
-    awk -v root="$root" '{
-      rel = $0
-      if (index($0, root) == 1) rel = substr($0, length(root) + 1)
-      print rel "\t" $0
-    }'
+    fzf --prompt='Projects > ' \
+      --delimiter=/ --with-nth=-3.. --wrap \
+      --preview='git -C {} status --short --branch 2>/dev/null; echo; printf "%s\n" {}'
 )"
-
-[ -z "$repos" ] && exit 0
-
-fzf_args=(
-  --prompt='Projects > '
-  --delimiter=$'\t'
-  --with-nth=1
-  --accept-nth=2
-  --preview='git -C {2} status --short --branch 2>/dev/null; echo; printf "%s\n" {2}'
-)
-
-# --wrap requires fzf >= 0.60; fall back silently on older versions.
-if fzf --help 2>/dev/null | grep -q -- '--wrap'; then
-  fzf_args+=(--wrap)
-fi
-
-repo="$(printf '%s\n' "$repos" | fzf "${fzf_args[@]}")"
 
 if [ -n "$repo" ]; then
   sesh connect "$repo"
