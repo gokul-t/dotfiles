@@ -1,0 +1,63 @@
+---
+- name: Read Flatpak application manifest
+  ansible.builtin.set_fact:
+    dotfiles_flatpak_apps: >-
+      {{
+        lookup('ansible.builtin.file', dotfiles_repo_path ~ '/ansible/packages/flatpak-packages.txt')
+        .splitlines()
+        | map('trim')
+        | reject('match', '^#')
+        | reject('equalto', '')
+        | list
+      }}
+  when: dotfiles_install_flatpak_apps | bool
+
+- name: Read private overlay Flatpak application manifest
+  ansible.builtin.set_fact:
+    dotfiles_flatpak_overlay_apps: >-
+      {{
+        lookup('ansible.builtin.file', dotfiles_private_path ~ '/ansible/packages/flatpak-packages.txt')
+        .splitlines()
+        | map('trim')
+        | reject('match', '^#')
+        | reject('equalto', '')
+        | list
+      }}
+  when:
+    - dotfiles_install_flatpak_apps | bool
+    - dotfiles_private_enabled | bool
+    - "'flatpak-packages.txt' in dotfiles_private_package_manifests"
+
+- name: Combine shared and private overlay Flatpak manifests
+  ansible.builtin.set_fact:
+    dotfiles_flatpak_apps: >-
+      {{
+        dotfiles_flatpak_apps
+        | union(dotfiles_flatpak_overlay_apps | default([]))
+        | list
+      }}
+  when: dotfiles_install_flatpak_apps | bool
+
+- name: Add required system Flatpak remotes
+  become: true
+  community.general.flatpak_remote:
+    name: "{{ item.name }}"
+    flatpakrepo_url: "{{ item.url }}"
+    method: system
+    state: present
+  loop:
+    - name: flathub
+      url: https://dl.flathub.org/repo/flathub.flatpakrepo
+    - name: fedora
+      url: https://dl.fedoraproject.org/pub/flatpak/repo/fedora.flatpakrepo
+  when: dotfiles_install_flatpak_apps | bool
+
+- name: Install missing Flatpak applications
+  become: true
+  community.general.flatpak:
+    name: "{{ item.split()[1] }}"
+    remote: "{{ item.split()[0] }}"
+    method: system
+    state: present
+  loop: "{{ dotfiles_flatpak_apps }}"
+  when: dotfiles_install_flatpak_apps | bool

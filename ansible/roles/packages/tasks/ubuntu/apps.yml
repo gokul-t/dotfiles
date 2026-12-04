@@ -1,0 +1,70 @@
+---
+- name: Install snapd when Snap apps are enabled
+  become: true
+  ansible.builtin.apt:
+    name: snapd
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  when: dotfiles_install_snap_apps | bool
+
+- name: Start the Snap socket
+  become: true
+  ansible.builtin.systemd_service:
+    name: snapd.socket
+    state: started
+    enabled: true
+  when: dotfiles_install_snap_apps | bool
+
+- name: Wait for Snap to finish initialization
+  become: true
+  ansible.builtin.command:
+    argv:
+      - snap
+      - wait
+      - system
+      - seed.loaded
+  changed_when: false
+  when: dotfiles_install_snap_apps | bool
+
+- name: Read Ubuntu Snap package manifest
+  ansible.builtin.set_fact:
+    dotfiles_ubuntu_snaps: >-
+      {{
+        lookup('ansible.builtin.file', dotfiles_repo_path ~ '/ansible/packages/snap-packages.txt')
+        .splitlines()
+        | map('trim')
+        | reject('match', '^#')
+        | reject('equalto', '')
+        | list
+      }}
+  when: dotfiles_install_snap_apps | bool
+
+- name: Read private overlay Ubuntu Snap package manifest
+  ansible.builtin.set_fact:
+    dotfiles_ubuntu_overlay_snaps: >-
+      {{
+        ((lookup('ansible.builtin.file', dotfiles_private_path ~ '/ansible/packages/snap-packages.txt', errors='ignore') | default('', true))).splitlines()
+         | map('trim') | reject('match', '^#') | reject('equalto', '') | list
+         if ('snap-packages.txt' in (dotfiles_private_package_manifests | default([]))) else []
+      }}
+  when: dotfiles_install_snap_apps | bool and dotfiles_private_enabled | bool
+
+- name: Combine shared and private overlay Ubuntu Snap manifests
+  ansible.builtin.set_fact:
+    dotfiles_ubuntu_snaps: >-
+      {{
+        dotfiles_ubuntu_snaps
+        | union(dotfiles_ubuntu_overlay_snaps | default([]))
+        | list
+      }}
+  when: dotfiles_install_snap_apps | bool
+
+- name: Install missing Ubuntu Snaps
+  become: true
+  community.general.snap:
+    name: "{{ item.split()[0] }}"
+    classic: "{{ '--classic' in item.split() }}"
+    state: present
+  loop: "{{ dotfiles_ubuntu_snaps | default([]) }}"
+  when: dotfiles_install_snap_apps | bool

@@ -14,21 +14,16 @@
   ansible.builtin.set_fact:
     dotfiles_private_package_manifests: >-
       {{
-        (['Brewfile']
-         if dotfiles_private_profile in ['work', 'personal'] and ansible_facts['system'] == 'Darwin'
-         else (
-           ['Brewfile']
-           if dotfiles_private_profile in ['work', 'personal']
-           else (
-             ['apt-packages.txt']
-             + (['snap-packages.txt'] if dotfiles_install_snap_apps | bool else [])
-             if ansible_facts['os_family'] == 'Debian'
-             else (
-               ['dnf-packages.txt']
-               + (['flatpak-packages.txt'] if dotfiles_install_flatpak_apps | bool else [])
-             )
-           )
-         ))
+        {
+          'Darwin': ['Brewfile'],
+          'Debian': ['apt-packages.txt']
+                    + (['snap-packages.txt'] if dotfiles_install_snap_apps | bool else []),
+          'RedHat': ['dnf-packages.txt']
+                    + (['flatpak-packages.txt'] if dotfiles_install_flatpak_apps | bool else [])
+        }.get(
+          'Darwin' if ansible_facts['system'] == 'Darwin' else ansible_facts['os_family'],
+          []
+        )
       }}
   when: dotfiles_private_enabled | bool
   tags: [always]
