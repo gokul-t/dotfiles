@@ -90,6 +90,11 @@ if command -v terraform >/dev/null 2>&1; then
   complete -C "$(command -v terraform)" terraform
 fi
 
+# Fedora installs these CLI tools through dnf; keep mise from shadowing them.
+if [[ -r /etc/fedora-release ]]; then
+  export MISE_DISABLE_TOOLS="${MISE_DISABLE_TOOLS:+$MISE_DISABLE_TOOLS,}uv,lazygit"
+fi
+
 if command -v mise >/dev/null 2>&1; then
   eval "$(mise activate bash)"
 fi

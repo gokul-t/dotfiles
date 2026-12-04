@@ -107,6 +107,7 @@ git clone https://github.com/cufarvid/lazy-idea.git ~/.lazy-idea
    ```
 
 #### Mise (Development Tools)
+Native package managers are preferred where they provide a tool. On Fedora, `uv` and `lazygit` come from the dnf package list; on macOS, Homebrew provides the CLI tools. `mise` installs the remaining tools and language runtimes.
 ```sh
 curl https://mise.run | sh
 mise trust ~/.config/mise/config.toml

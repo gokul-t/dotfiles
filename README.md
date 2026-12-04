@@ -31,7 +31,7 @@ This environment is centered around a cohesive, keyboard-centric workflow:
 ### 🐚 Shell & Workflow
 - **Zsh**: Enhanced with Oh My Zsh, auto-suggestions, and syntax highlighting.
 - **Sesh**: A powerful session manager for Tmux to organize projects and workspaces.
-- **Mise**: Tool version manager for language runtimes and CLI tools (`uv`, `ghq`, `worktrunk`, `lazygit`, Java, Node.js, Python, Rust).
+- **Mise**: Tool version manager for language runtimes and CLI tools without a native package. Native packages are preferred: Fedora provides `uv` and `lazygit` through dnf, and macOS provides the CLI tools through Homebrew.
 - **Stow**: Used to manage the symlink farm from this repository to the home directory.
 
 ### 📦 CLI Utilities
