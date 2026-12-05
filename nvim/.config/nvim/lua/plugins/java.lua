@@ -60,21 +60,29 @@ end
 
 local jdks = jdk_homes()
 
--- eclipse.jdt.ls requires JDK 21+. Prefer 21 when present, otherwise the
--- newest installed JDK. Project compilation can still target another runtime.
+-- eclipse.jdt.ls bundles are bundled with Java 21/25 requirements. Detect the
+-- highest available JDK and prefer 25+ for newer bundles, 21 for older ones.
+-- Project compilation can still target any installed runtime.
 local function jdtls_jdk()
-  local fallback
+  local best_21, best_25
   for _, jdk in ipairs(jdks) do
-    if jdk.major and jdk.major >= 21 then
+    if jdk.major and jdk.major >= 25 then
+      if jdk.major == 25 then
+        return jdk
+      end
+      if not best_25 or jdk.major > best_25.major then
+        best_25 = jdk
+      end
+    elseif jdk.major and jdk.major >= 21 then
       if jdk.major == 21 then
         return jdk
       end
-      if not fallback or jdk.major > fallback.major then
-        fallback = jdk
+      if not best_21 or jdk.major > best_21.major then
+        best_21 = jdk
       end
     end
   end
-  return fallback
+  return best_25 or best_21
 end
 
 local launcher = jdtls_jdk()

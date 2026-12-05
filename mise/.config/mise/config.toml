@@ -7,7 +7,7 @@
 ghq = { version = "latest", os = ["linux"] }
 go = "latest"
 gradle = "latest"
-java = "zulu-21"
+java = { version = "zulu-21", targets = ["zulu-25"] }
 lazygit = { version = "latest", os = ["linux"] }
 maven = "latest"
 node = "latest"
