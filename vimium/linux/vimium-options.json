@@ -22,7 +22,7 @@
     }
   ],
   "ignoreKeyboardLayout": true,
-  "keyMappings": "map <c-]> passNextKey\nmap H previousTab\nmap L nextTab\nmap U goBack\nmap R goForward\nmapkey <m-[> <c-[>",
+  "keyMappings": "map <c-]> passNextKey\nmapkey <m-[> <c-[>\n\nunmap H\nunmap L\nunmap J\nunmap K\nmap H previousTab\nmap L nextTab\n\nmap [ goBack\nmap ] goForward",
   "newTabDestination": "browserNewTabPage",
   "settingsVersion": "2.4.2"
 }

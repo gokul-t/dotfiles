@@ -1,0 +1,7 @@
+{
+  "exclusionRules": [],
+  "ignoreKeyboardLayout": true,
+  "keyMappings": "map <c-]> passNextKey\n\nunmap H\nunmap L\nunmap J\nunmap K\nmap H previousTab\nmap L nextTab\n\nmap [ goBack\nmap ] goForward",
+  "newTabDestination": "browserNewTabPage",
+  "settingsVersion": "2.4.2"
+}
