@@ -1,6 +1,3 @@
-# Role: editor-config
-# Editor Configuration
-
 id: editor-config
 name: Editor Configuration
 description: |
@@ -16,7 +13,7 @@ packages:
   - nvim
   - vim
   - ideavim
-  - code  # VS Code settings
+  - code
 
 files:
   - README.md

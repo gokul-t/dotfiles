@@ -1,6 +1,3 @@
-# Agents Roles Catalog
-# Each subdirectory is a role package following Stow conventions
-
 roles:
   - id: editor-config
     name: Editor Configuration

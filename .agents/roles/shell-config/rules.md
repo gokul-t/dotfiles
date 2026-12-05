@@ -1,31 +1,25 @@
-# Shell Configuration Role
-
-## Packages
+# Shell Configuration
 
 | Package | Purpose |
-|---------|---------|
-| `zsh/` | Oh My Zsh config with auto-suggestions, syntax highlighting |
-| `tmux/` | Terminal multiplexer with shared navigation |
-| `starship/` | Cross-shell customizable prompt |
-| `sesh/` | Tmux session management |
-| `mise/` | Tool version manager (Java, Node, Python, Rust) |
+|---|---|
+| `zsh/` | Oh My Zsh with auto-suggestions and syntax highlighting |
+| `tmux/` | Terminal multiplexer |
+| `starship/` | Prompt |
+| `sesh/` | Tmux session manager |
+| `mise/` | Tool version manager |
 | `lazygit/` | Git TUI |
 | `yazi/` | File manager TUI |
-| `ghostty/` | Terminal emulator config |
-| `bin/` | User-space tools |
+| `ghostty/` | Terminal emulator |
+| `bin/` | User scripts |
 
-## Key Bindings
+## Keys
 
-### Tmux Navigation
-- `prefix + I` : Install plugins
-- `prefix + r` : Reload config
-- `prefix + h/v` : Split window
+- `prefix + I`: install tmux plugins
+- `prefix + r`: reload tmux
+- `prefix + h/v`: split window
 
-### Zsh Features
-- Auto-venv: automatic Python venv activation
-- Vi-Mode: `V` to edit command in Neovim
+## Validate
 
-## Validation
 ```sh
 zsh -c 'echo ok'
 ```

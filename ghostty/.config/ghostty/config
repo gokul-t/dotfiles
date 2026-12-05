@@ -1,15 +1,11 @@
-# Core Theme
 theme = Catppuccin Mocha
 
-# Font (Requires a Nerd Font for Oh My Zsh/Tmux icons)
 font-family = "MesloLGS NF"
 font-size = 15
 
 background-opacity = 0.80
 background-blur-radius = 20
-# Apply background-opacity to cells that paint their own (explicit) background color.
-# Without this, apps like tmux panes and OpenCode TUI that fill the screen with an
-# explicit background color ignore the window-level opacity and stay opaque.
+# Let cells with an explicit background stay transparent too.
 background-opacity-cells = true
 gtk-titlebar-hide-when-maximized = true
 maximize = true
@@ -18,7 +14,6 @@ mouse-hide-while-typing = true
 macos-option-as-alt = true
 shell-integration = zsh
 
-# Option is Alt on macOS (macos-option-as-alt above).
 # Ergonomic scroll keys for TUIs that use PageUp/PageDown.
 keybind = ctrl+alt+u=csi:5~
 keybind = ctrl+alt+d=csi:6~

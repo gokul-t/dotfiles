@@ -2,11 +2,7 @@
 
 add_newline = false
 palette = "catppuccin_mocha"
-# move the rest of the prompt to the right
 command_timeout = 1000
-
-[aws]
-# disabled = true
 
 [character]
 success_symbol = "[❯](bold green)"

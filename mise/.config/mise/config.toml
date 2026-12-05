@@ -2,10 +2,7 @@
 
 [settings]
 
-# Native package managers are preferred for CLI tools. macOS installs these
-# through Homebrew (see ansible/packages/Brewfile), and Fedora installs uv and
-# lazygit through dnf, so mise only owns them on platforms without a native
-# package. Language runtimes stay in mise for version management.
+# Native packages take precedence over mise on macOS and Fedora.
 [tools]
 ghq = { version = "latest", os = ["linux"] }
 go = "latest"

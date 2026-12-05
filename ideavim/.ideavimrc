@@ -1,5 +1,4 @@
 " IdeaVim configuration
-" Stowed from ~/.dotfiles/ideavim/.ideavimrc (linked as ~/.ideavimrc)
 source ~/.lazy-idea/lazy-idea.vim
 
 " Keep NERDTree working in the Project tool window when no editor is open.

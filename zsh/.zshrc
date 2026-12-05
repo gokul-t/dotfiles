@@ -1,5 +1,3 @@
-# PATH is managed in ~/.zshenv
-
 export ZSH="$HOME/.oh-my-zsh"
 ZSH_THEME="agnoster"  # Oh My Zsh theme; starship replaces the prompt when available
 
@@ -40,12 +38,7 @@ case "$OSTYPE" in
     done
     ;;
 esac
-# export MANPATH="/usr/local/man:$MANPATH"
-# user scripts and customizations
-# You may need to manually set your language environment
-# export LANG=en_US.UTF-8
 
-# Preferred editor for local and remote sessions
 if [[ -n $SSH_CONNECTION ]]; then
   export EDITOR="vim"
   export VISUAL="vim"
@@ -54,36 +47,12 @@ else
   export VISUAL="nvim"
 fi
 
-# Compilation flags
-# export ARCHFLAGS="-arch $(uname -m)"
-
-# Set personal aliases, overriding those provided by Oh My Zsh libs,
-# plugins, and themes. Aliases can be placed here, though Oh My Zsh
-# users are encouraged to define aliases within a top-level file in
-# the $ZSH_CUSTOM folder, with .zsh extension. Examples:
-# - $ZSH_CUSTOM/aliases.zsh
-# - $ZSH_CUSTOM/macos.zsh
-# For a full list of active aliases, run `alias`.
-#
-# Example aliases
-# alias zshconfig="mate ~/.zshrc"
-# alias ohmyzsh="mate ~/.oh-my-zsh"
-
-# if command -v podman >/dev/null; then
-#   alias docker="podman"
-# fi
-
-############################
-# Terraform
-############################
-
 if command -v terraform >/dev/null 2>&1; then
   autoload -U +X bashcompinit && bashcompinit
   complete -o nospace -C "$(command -v terraform)" terraform
 fi
 
 
-# Auto-activate venv when changing directories
 function auto_venv_activate() {
  local venv_path="./.venv/bin/activate"
  if [[ -f "$venv_path" ]]; then
@@ -105,19 +74,11 @@ autoload -Uz add-zsh-hook
 add-zsh-hook chpwd auto_venv_activate
 auto_venv_activate # Run once for the initial directory
 
-############################
-# History
-############################
-
 HISTSIZE=10000
 SAVEHIST=10000
 setopt SHARE_HISTORY
 setopt HIST_IGNORE_ALL_DUPS
 setopt HIST_REDUCE_BLANKS
-
-############################
-# Prompt Customization (Optional)
-############################
 
 # Show command execution time if > 5s
 export REPORTTIME=5

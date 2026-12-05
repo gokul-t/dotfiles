@@ -1,6 +1,3 @@
-# Skill: validate-changes
-# Change Validation Assistant for Dotfiles
-
 id: validate-changes
 name: Change Validation Assistant
 description: |

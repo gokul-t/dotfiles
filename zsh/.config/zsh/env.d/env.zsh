@@ -1,4 +1,3 @@
-# Locale
 export LANG="en_US.UTF-8"
 
 # Catppuccin Mocha colors for fzf (matches Ghostty, tmux, and nvim).
@@ -17,7 +16,6 @@ export EZA_CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/eza"
 # stowed config so the same theme/config applies on Linux and macOS.
 export LG_CONFIG_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/lazygit/config.yml"
 
-# Base paths and tool roots (all shells)
 [[ -d "$HOME/bin" ]] && export PATH="$HOME/bin:$PATH"
 [[ -d "$HOME/.local/bin" ]] && export PATH="$HOME/.local/bin:$PATH"
 [[ -d "$HOME/.cargo/bin" ]] && export PATH="$HOME/.cargo/bin:$PATH"

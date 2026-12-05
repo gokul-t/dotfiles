@@ -1,5 +1,4 @@
 ---
-# Default (public/shared) workstation profile defaults
 dotfiles_profile_stow_packages:
   - bash
   - bin

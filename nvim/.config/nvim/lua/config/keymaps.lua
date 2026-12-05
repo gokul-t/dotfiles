@@ -1,11 +1,6 @@
--- Keymaps are automatically loaded on the VeryLazy event
--- Default keymaps that are always set: https://github.com/LazyVim/LazyVim/blob/main/lua/lazyvim/config/keymaps.lua
--- Add any additional keymaps here
-
--- <C-[> and <Esc> are the same key byte (0x1b), but under the kitty keyboard
--- protocol they are reported as distinct sequences. We want lazygit/TUIs to
--- receive the same action for both keys: use Esc to close a submodule.
--- For plain shells (bash/zsh/fish/etc.) we map C-[ to exit terminal mode.
+-- <C-[> and <Esc> share a byte, but the kitty keyboard protocol reports them
+-- separately. TUIs should treat both the same; plain shells use <C-[> to exit
+-- terminal mode.
 local shell_commands = {
   bash = true,
   zsh = true,
@@ -25,12 +20,8 @@ vim.api.nvim_create_autocmd("TermOpen", {
     local is_shell = name and shell_commands[name]
 
     if is_shell then
-      -- Map C-[ to exit terminal mode (same as Esc). Esc remains unmapped so it
-      -- can be used normally for shell editing.
       vim.keymap.set("t", "<C-[>", "<C-\\><C-n>", { buffer = ev.buf, desc = "Exit terminal mode" })
     else
-      -- For lazygit and other TUIs: map C-[ to <Esc> so it produces the same
-      -- key that lazygit understands (e.g., closing a submodule).
       vim.keymap.set("t", "<C-[>", "<Esc>", { buffer = ev.buf, desc = "Send Esc to TUI" })
     end
   end,
@@ -41,11 +32,8 @@ vim.keymap.set(
   [["_dP]],
   { noremap = true, desc = "delete and paste without overwriting the default register" }
 )
--- snacks.scroll animates scrolls and jumps. With a plain string mapping like
--- `<C-d>zz` the animation can run between the motion and `zz`, then overwrite
--- the centering, so the first press only scrolls. Running the motion and the
--- centering in a single `:normal!` call lets the final centered view be the
--- animation target.
+-- Run the motion and centering in one call so snacks.scroll animates to the
+-- final centered view.
 local function move_and_center(motion, center)
   local count = vim.v.count > 0 and vim.v.count or ""
   vim.cmd("normal! " .. count .. motion .. center)

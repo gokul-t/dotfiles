@@ -1,8 +1,3 @@
-# Fedora Packages
-# Install these using: sudo dnf install $(cat dnf-packages.txt)
-# Shared workstation packages explicitly installed on the reference system;
-# system/base-image and personal-only packages are intentionally omitted.
-
 # Development
 neovim
 zsh
@@ -20,7 +15,7 @@ libinput-devel
 numactl-devel
 ImageMagick
 
-# Python and build tooling (explicitly installed)
+# Python and build tooling
 python3-devel
 python3-pip
 python3-tkinter

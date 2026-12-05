@@ -84,12 +84,9 @@ case "$(uname -s)" in
     fi
     # shellcheck disable=SC1091
     . /etc/os-release
-    # Classify into a package-manager family: Fedora (dnf), RedHat Enterprise
-    # Linux derivatives (rhel), or the Debian family (apt). Fedora is matched
-    # strictly by ID; EL derivatives (Rocky, Alma, Oracle, CentOS Stream, ...)
-    # list "rhel" (and often "fedora") in ID_LIKE and are treated as the RedHat
-    # package-manager family. The Debian family is matched by ID or ID_LIKE
-    # (derivatives such as Linux Mint report e.g. ID=linuxmint, ID_LIKE="ubuntu debian").
+    # Classify the package-manager family: Fedora (dnf), RedHat derivatives
+    # (rhel), or Debian (apt). Fedora is matched by ID; EL derivatives list
+    # "rhel" in ID_LIKE.
     linux_release_tokens=" $(printf '%s %s' "${ID:-}" "${ID_LIKE:-}" | tr '[:upper:]' '[:lower:]') "
     linux_release_id="$(printf '%s' "${ID:-}" | tr '[:upper:]' '[:lower:]')"
     if [[ "$linux_release_id" == "fedora" ]]; then

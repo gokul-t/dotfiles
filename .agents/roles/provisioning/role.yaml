@@ -1,6 +1,3 @@
-# Role: provisioning
-# System Provisioning and Orchestration
-
 id: provisioning
 name: Provisioning System
 description: |

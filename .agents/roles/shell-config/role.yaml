@@ -1,6 +1,3 @@
-# Role: shell-config
-# Shell Configuration
-
 id: shell-config
 name: Shell Configuration
 description: |

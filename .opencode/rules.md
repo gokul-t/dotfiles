@@ -1,27 +1,9 @@
-# OpenCode Rules for this dotfiles repository
+# OpenCode Rules
 
-> **See [AGENTS.md](../AGENTS.md) for the complete and canonical agent instructions.**
+See [AGENTS.md](../AGENTS.md) for the canonical instructions.
 
-This file is kept for OpenCode compatibility and simply points to the shared instructions.
+- This is a GNU Stow-based dotfiles repository, not application code.
+- Validate: `ansible-playbook -i ansible/inventory.ini ansible/site.yml --syntax-check`
+- Test: `stow <package-name>` or `bash ansible/containers/test-stow.sh`
 
-## Quick reference
-
-- **Repository**: GNU Stow-based dotfiles collection (NOT application code).
-- **Validate**: `ansible-playbook -i ansible/inventory.ini ansible/site.yml --syntax-check`
-- **Test**: `stow <package-name>` / `bash ansible/containers/test-stow.sh`
-
-## What to avoid
-
-- Do not add application source code to config packages.
-- Do not invent new repo-wide test infrastructure.
-- Do not create ad hoc install scripts.
-
-## Skills
-
-See [.agents/skills/](../.agents/skills/) for available skills.
-
-## Roles
-
-See [.agents/roles/](../.agents/roles/) for available roles.
-
-For full details, see [AGENTS.md](../AGENTS.md).
+Skills live in [.agents/skills/](../.agents/skills/); roles live in [.agents/roles/](../.agents/roles/).

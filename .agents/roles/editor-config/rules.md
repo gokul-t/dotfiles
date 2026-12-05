@@ -1,26 +1,20 @@
-# Editor Configuration Role
-
-## Packages
+# Editor Configuration
 
 | Package | Purpose |
-|---------|---------|
+|---|---|
 | `nvim/` | Neovim config (LazyVim with LSP) |
 | `vim/` | Vim fallback config |
 | `ideavim/` | IntelliJ IDEA vim config |
 | `code/` | VS Code settings |
 
-## Validation Commands
+## Validate
 
 ```sh
-# Check Neovim health
 nvim --headless -c 'checkhealth' -c 'qa!'
-
-# Test Vim config
 vim -c 'qa!'
 ```
 
-## Key Files
+## Files
 
-- `nvim/lazyvim/` - LazyVim configuration
-- `nvim/init.lua` - Neovim entry point
-- `nvim/lua/` - Custom Lua modules
+- `nvim/.config/nvim/init.lua` — entry point
+- `nvim/.config/nvim/lua/` — custom Lua modules

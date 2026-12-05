@@ -20,5 +20,4 @@ case "$OSTYPE" in
    ;;
 esac
 
-# Dedupe PATH entries (preserve order)
 typeset -U path

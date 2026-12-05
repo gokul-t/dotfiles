@@ -10,7 +10,6 @@ customCommands:
     description: Resolve conflict with Neovim's merge view (LOCAL, BASE, REMOTE, MERGED)
     output: terminal
 
-# Catppuccin Mocha (blue accent) — matches yazi/eza and nvim's UI.
 gui:
   nerdFontsVersion: "3"
   theme:
