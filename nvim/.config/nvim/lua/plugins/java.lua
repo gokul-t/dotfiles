@@ -304,7 +304,7 @@ return {
           end
 
           vim.schedule(function()
-            if not opts.dap then
+            if not (opts.dap and dap_main ~= false) then
               return
             end
             local have_registry, registry = pcall(require, "mason-registry")
