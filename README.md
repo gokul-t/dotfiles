@@ -11,7 +11,7 @@ Configuration files for my development environment, managed with GNU Stow and An
 
 - Each top-level directory (`zsh`, `nvim`, `tmux`, ...) is a Stow package that mirrors `$HOME`.
 - `ansible/` provisions packages and links the configs.
-- `vimium/` and `windows/` are manual exports, not linked.
+- `vimium/` and `windows/` are manual exports in `resources/`, not linked.
 
 ## Tools
 

@@ -37,7 +37,7 @@ git submodule update --init personal
 stow personal
 ```
 
-`ansible/`, `vimium/`, and `windows/` are not Stow packages.
+`ansible/` and `resources/` are not Stow packages.
 
 ## 3. Install packages
 
