@@ -11,13 +11,30 @@ local shell_commands = {
   nu = true,
 }
 
+local function executable(cmd)
+  local exe
+  if type(cmd) == "table" then
+    exe = cmd[1]
+  elseif type(cmd) == "string" then
+    exe = cmd:match("^%S+")
+  end
+  local base = exe and vim.fs.basename(exe)
+  return base ~= "" and base or nil
+end
+
 vim.api.nvim_create_autocmd("TermOpen", {
+  group = vim.api.nvim_create_augroup("UserTerminalKeys", { clear = true }),
   callback = function(ev)
     local ok, snacks = pcall(vim.api.nvim_buf_get_var, ev.buf, "snacks_terminal")
     local cmd = ok and type(snacks) == "table" and snacks.cmd or nil
-    local name = type(cmd) == "table" and vim.fs.basename(cmd[1] or "") or nil
+    local name = executable(cmd)
 
-    local is_shell = name and shell_commands[name]
+    if not name then
+      -- term://<cwd>//<pid>:<executable>
+      name = executable(vim.api.nvim_buf_get_name(ev.buf):match("//%d+:(.+)$"))
+    end
+
+    local is_shell = not name or shell_commands[name] == true
 
     if is_shell then
       vim.keymap.set("t", "<C-[>", "<C-\\><C-n>", { buffer = ev.buf, desc = "Exit terminal mode" })
@@ -26,12 +43,9 @@ vim.api.nvim_create_autocmd("TermOpen", {
     end
   end,
 })
-vim.keymap.set(
-  "x",
-  "<leader>p",
-  [["_dP]],
-  { noremap = true, desc = "delete and paste without overwriting the default register" }
-)
+vim.keymap.set("x", "<leader>P", [["_dP]], {
+  desc = "Delete and paste without overwriting the default register",
+})
 -- Run the motion and centering in one call so snacks.scroll animates to the
 -- final centered view.
 local function move_and_center(motion, center)

@@ -10,7 +10,6 @@ return {
         },
         explorer = {
           hidden = true,
-          ignore = true,
           exclude = { "node_modules", ".git" },
         },
       },
