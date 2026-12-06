@@ -1,0 +1,48 @@
+#!/bin/sh
+# Warn when a commit subject does not follow Conventional Commits.
+#
+# This hook is advisory only: it prints hints and always exits 0, so commits
+# are never rejected. It runs only in repositories that opt in with a
+# .commit-convention file at the repository root, or by setting:
+#
+#   git config commit.convention conventional
+
+message_file=$1
+[ -n "$message_file" ] || exit 0
+[ -f "$message_file" ] || exit 0
+
+top_level=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+if [ ! -f "$top_level/.commit-convention" ] &&
+  [ "$(git config --get commit.convention)" != "conventional" ]; then
+  exit 0
+fi
+
+subject=$(sed -n '1p' "$message_file")
+[ -n "$subject" ] || exit 0
+
+# Leave git-generated and autosquash subjects alone.
+case "$subject" in
+"Merge "* | "Revert "* | "fixup!"* | "squash!"* | "amend!"*) exit 0 ;;
+esac
+
+pattern='^(feat|fix|refactor|chore|docs|test|perf|build|ci|revert)(\([a-z0-9._/-]+\))?!?: .+'
+if ! printf '%s\n' "$subject" | grep -Eq "$pattern"; then
+  cat >&2 <<'EOF'
+hint: commit subject does not follow Conventional Commits
+hint:
+hint:   <type>(<scope>): <summary>
+hint:
+hint: types: feat fix refactor chore docs test perf build ci revert
+hint: example: fix(nvim): honor an explicit dap_main opt-out
+EOF
+fi
+
+if [ "${#subject}" -gt 72 ]; then
+  printf 'hint: commit subject is %s characters, keep it under 72.\n' "${#subject}" >&2
+fi
+
+case "$subject" in
+*.) printf 'hint: drop the trailing period from the commit subject.\n' >&2 ;;
+esac
+
+exit 0

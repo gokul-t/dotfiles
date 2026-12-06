@@ -1,5 +1,6 @@
 [commit]
   gpgsign = true
+  template = ~/.config/git/commit-template.txt
   
 [tag]
   gpgsign = true
@@ -22,6 +23,7 @@
 
 [core]
     pager = delta
+    hooksPath = ~/.config/git/hooks
 
 [interactive]
     diffFilter = delta --color-only

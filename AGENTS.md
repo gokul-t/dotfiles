@@ -55,6 +55,18 @@ Supported platforms are Fedora, RHEL 9+ and derivatives, Ubuntu 24.04+, Debian 1
 - Keep machine-specific overrides out of the tracked repo where possible.
 - Make minimal, scoped edits and validate the relevant Stow or Ansible path.
 
+## Commit messages
+
+Use Conventional Commits: `<type>(<scope>): <summary>`, for example `fix(nvim): honor an explicit dap_main opt-out`.
+
+- Types: `feat`, `fix`, `refactor`, `chore`, `docs`, `test`, `perf`, `build`, `ci`, `revert`.
+- Scopes are optional; use the affected package (`ansible`, `nvim`, `tmux`, `zsh`, `sesh`, `git`, ...).
+- Write the summary in the imperative mood, lowercase, with no trailing period, under 72 characters.
+- Use the body to explain why the change is needed.
+- Leave existing history as is; do not rewrite `main` to normalize old messages.
+
+`~/.config/git/hooks/commit-msg` warns about non-conforming subjects in repositories that contain a `.commit-convention` file. It is advisory and never blocks a commit.
+
 ## Avoid
 
 - Application source code or build artifacts in config packages.

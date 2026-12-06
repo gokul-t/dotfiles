@@ -22,6 +22,6 @@ Guidance for safely changing this Stow-based dotfiles repository.
 1. Edit the package directory.
 2. Test the layout with `stow <package>`.
 3. Validate YAML with the script or `--syntax-check`.
-4. Commit with a descriptive message.
+4. Commit with a Conventional Commits message (`fix(nvim): ...`).
 
 See [AGENTS.md](../../../AGENTS.md) for the full guide.

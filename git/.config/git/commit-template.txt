@@ -1,0 +1,8 @@
+# <type>(<scope>): <imperative summary>
+
+# Explain why the change is needed and what it affects.
+
+#
+# Types: feat fix refactor chore docs test perf build ci revert
+# Scopes are optional: ansible nvim tmux zsh sesh git bin ...
+# Keep the subject lowercase, under 72 characters, with no trailing period.
