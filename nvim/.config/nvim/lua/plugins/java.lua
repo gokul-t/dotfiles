@@ -339,6 +339,15 @@ return {
             vim.g._java_attach_adapter_patched = true
             local original = dap.adapters.java
             dap.adapters.java = function(callback, config)
+              -- When the Gradle import failed jdtls cannot map frames to files
+              -- ("Source missing, cannot jump to frame"); hand java-debug the
+              -- module source roots so attach can still resolve sources.
+              if config.request == "attach" and not config.sourcePaths then
+                local root = vim.fs.root(0, { "settings.gradle", "settings.gradle.kts", "pom.xml", ".git" })
+                if root then
+                  config.sourcePaths = vim.fn.glob(root .. "/*/src/*/java", false, true)
+                end
+              end
               original(function(adapter)
                 if config.request == "attach" then
                   adapter.enrich_config = nil
