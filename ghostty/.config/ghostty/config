@@ -18,6 +18,12 @@ shell-integration = zsh
 keybind = ctrl+alt+u=csi:5~
 keybind = ctrl+alt+d=csi:6~
 
+# Toggle fullscreen and tell tmux to show/hide its clock in the same keypress.
+# macOS handles this in Ghostty; on Linux, Toshy maps the physical combo to
+# Alt+F10 before Ghostty sees it, so the tmux clock stays manual there.
+keybind = cmd+ctrl+f=toggle_fullscreen
+keybind = chain=text:\x02C
+
 command = /bin/sh -l -c 'if [ "$(uname)" = Darwin ]; then PATH="/opt/homebrew/bin:$PATH"; fi; exec tmux new -A'
 
 
