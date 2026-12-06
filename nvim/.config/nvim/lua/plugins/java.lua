@@ -21,8 +21,27 @@ local function release_major(home)
   end
 end
 
-local function jdk_homes()
+-- Ask mise for the JDK selected for a project. Failures (mise missing, no Java
+-- configured or installed, timeout) fall back to the other discovery sources.
+local function mise_java_home(root)
+  if not root or vim.fn.executable("mise") ~= 1 then
+    return nil
+  end
+  local ok, result = pcall(function()
+    return vim.system({ "mise", "where", "java" }, { cwd = root, text = true }):wait(3000)
+  end)
+  if not ok or result.code ~= 0 then
+    return nil
+  end
+  local home = vim.trim(vim.split(result.stdout or "", "\n")[1] or "")
+  return home ~= "" and home or nil
+end
+
+-- With a project root, the JDK mise selects for it is listed first so it wins
+-- its major version in `java_runtimes`. Returns the homes and that JDK.
+local function jdk_homes(root)
   local homes, seen = {}, {}
+  local project
 
   local function add(path)
     if not path or not executable(path .. "/bin/java") then
@@ -33,9 +52,12 @@ local function jdk_homes()
       return
     end
     seen[real] = true
-    homes[#homes + 1] = { home = real, major = release_major(real) }
+    local jdk = { home = real, major = release_major(real) }
+    homes[#homes + 1] = jdk
+    return jdk
   end
 
+  project = add(mise_java_home(root))
   add(vim.env.JAVA_HOME)
   for _, pattern in ipairs({
     "~/.local/share/mise/installs/java/*",
@@ -55,41 +77,45 @@ local function jdk_homes()
     end
   end
 
-  return homes
+  return homes, project
 end
 
 local jdks = jdk_homes()
 
--- eclipse.jdt.ls bundles are bundled with Java 21/25 requirements. Detect the
--- highest available JDK and prefer 25+ for newer bundles, 21 for older ones.
--- Project compilation can still target any installed runtime.
-local function jdtls_jdk()
-  local best_21, best_25
-  for _, jdk in ipairs(jdks) do
-    if jdk.major and jdk.major >= 25 then
-      if jdk.major == 25 then
-        return jdk
-      end
-      if not best_25 or jdk.major > best_25.major then
-        best_25 = jdk
-      end
-    elseif jdk.major and jdk.major >= 21 then
-      if jdk.major == 21 then
-        return jdk
-      end
-      if not best_21 or jdk.major > best_21.major then
-        best_21 = jdk
-      end
+-- eclipse.jdt.ls bundles require Java 21/25. Rank every candidate: prefer exactly
+-- 25, then a newer JDK, then exactly 21, then a newer JDK below 25. The project's
+-- own JDK is independent and still reaches jdtls through the runtimes setting.
+local function jdtls_jdk(homes)
+  local function rank(jdk)
+    local major = jdk.major
+    if not major or major < 21 then
+      return nil
+    end
+    if major == 25 then
+      return 4
+    elseif major > 25 then
+      return 3 + 1 / major
+    elseif major == 21 then
+      return 2
+    end
+    return 1 + major / 100
+  end
+
+  local best, best_rank
+  for _, jdk in ipairs(homes) do
+    local r = rank(jdk)
+    if r and (not best_rank or r > best_rank) then
+      best, best_rank = jdk, r
     end
   end
-  return best_25 or best_21
+  return best
 end
 
-local launcher = jdtls_jdk()
+local launcher = jdtls_jdk(jdks)
 
-local function java_runtimes()
+local function java_runtimes(homes, preferred)
   local runtimes, seen = {}, {}
-  for _, jdk in ipairs(jdks) do
+  for _, jdk in ipairs(homes) do
     -- Runtime entries must point at a JDK, not a bare JRE.
     if jdk.major and not seen[jdk.major] and executable(jdk.home .. "/bin/javac") then
       seen[jdk.major] = true
@@ -105,9 +131,10 @@ local function java_runtimes()
   end)
 
   local default
-  if launcher then
+  local default_home = preferred and preferred.home or launcher and launcher.home
+  if default_home then
     for _, runtime in ipairs(runtimes) do
-      if runtime.path == launcher.home then
+      if runtime.path == default_home then
         default = runtime
         break
       end
@@ -255,7 +282,7 @@ return {
         autobuild = { enabled = true },
         configuration = {
           updateBuildConfiguration = "automatic",
-          runtimes = java_runtimes(),
+          runtimes = java_runtimes(jdks),
         },
         eclipse = { downloadSources = true },
         maven = { downloadSources = true },
@@ -297,6 +324,31 @@ return {
         if previous_on_attach then
           previous_on_attach(client, bufnr)
         end
+        -- nvim-dap's jdtls config provider rediscovers main classes on every
+        -- dap.continue() and waits out a 2s timeout when the project import
+        -- failed; the ServiceReady scan below registers launch configs instead.
+        vim.schedule(function()
+          local ok, dap = pcall(require, "dap")
+          if ok and dap.providers and dap.providers.configs then
+            dap.providers.configs["jdtls"] = nil
+          end
+          -- nvim-jdtls enriches every config with a main class/JDK/classpath,
+          -- which cannot succeed for attach requests when the project import
+          -- failed. Attach needs none of it, so skip enrichment for attach only.
+          if ok and type(dap.adapters.java) == "function" and not vim.g._java_attach_adapter_patched then
+            vim.g._java_attach_adapter_patched = true
+            local original = dap.adapters.java
+            dap.adapters.java = function(callback, config)
+              original(function(adapter)
+                if config.request == "attach" then
+                  adapter.enrich_config = nil
+                end
+                callback(adapter)
+              end, config)
+            end
+          end
+        end)
+
         if client._java_dap_main then
           return
         end
@@ -355,6 +407,19 @@ return {
         map("x", "<leader>cxv", "<ESC><CMD>lua require('jdtls').extract_variable_all(true)<CR>", "Extract variable")
         map("x", "<leader>cxc", "<ESC><CMD>lua require('jdtls').extract_constant(true)<CR>", "Extract constant")
         map("x", "<leader>cxm", "<ESC><CMD>lua require('jdtls').extract_method(true)<CR>", "Extract method")
+      end
+
+      -- LazyVim calls this per attach with the detected root_dir, so each project
+      -- gets the JDK mise selects for it as its runtime, not the editor's cwd one.
+      local jdtls_overrides = opts.jdtls
+      opts.jdtls = function(config)
+        config = vim.tbl_deep_extend("force", config, jdtls_overrides)
+        local homes, project = jdk_homes(config.root_dir)
+        config.settings = vim.deepcopy(config.settings or {})
+        config.settings.java = config.settings.java or {}
+        config.settings.java.configuration = config.settings.java.configuration or {}
+        config.settings.java.configuration.runtimes = java_runtimes(homes, project)
+        return config
       end
 
       return opts
