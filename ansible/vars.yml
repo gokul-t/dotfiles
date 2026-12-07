@@ -26,16 +26,32 @@ dotfiles_private_profile: ""
 dotfiles_private_path: "{{ dotfiles_repo_path }}/{{ dotfiles_private_profile }}"
 dotfiles_gnome_switch_to_application_shortcuts:
   - key: switch-to-application-1
-    value: "['<Super><Control>m']"
-  - key: switch-to-application-2
     value: "['<Super><Control>g']"
+  - key: switch-to-application-2
+    value: "['<Super><Control>t']"
   - key: switch-to-application-3
     value: "['<Super><Control>b']"
   - key: switch-to-application-4
-    value: "['<Super><Control>e']"
+    value: "['<Super><Control>c']"
   - key: switch-to-application-5
+    value: "['<Super><Control>v']"
+  - key: switch-to-application-6
+    value: "['<Super><Control>e']"
+  - key: switch-to-application-7
+    value: "['<Super><Control>m']"
+  - key: switch-to-application-8
     value: "['<Super><Control>comma']"
+  - key: switch-to-application-9
+    value: "['<Super><Control>i']"
+# Dock order is significant: it defines the switch-to-application-N slots
+# bound above, so this list must mirror the real dock exactly.
 dotfiles_gnome_favorite_applications:
-  - org.mozilla.firefox.desktop
   - com.mitchellh.ghostty.desktop
+  - org.gnome.Ptyxis.desktop
+  - org.mozilla.firefox.desktop
+  - google-chrome.desktop
+  - com.microsoft.VSCode.desktop
+  - org.gnome.Nautilus.desktop
   - org.mozilla.thunderbird.desktop
+  - org.gnome.Settings.desktop
+  - jetbrains-idea-70dbeef3-00f3-46d6-929a-ee49dce1ef3b.desktop
