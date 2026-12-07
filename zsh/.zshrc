@@ -84,6 +84,15 @@ setopt HIST_REDUCE_BLANKS
 export REPORTTIME=5
 
 if command -v mise >/dev/null 2>&1; then
+  # Authenticate mise's Github API calls via gh to avoid rate limits
+  if [ -z "$MISE_GITHUB_TOKEN" ] && command -v gh >/dev/null 2>&1; then
+    MISE_GITHUB_TOKEN="$(gh auth token 2>/dev/null)"
+    if [ -n "$MISE_GITHUB_TOKEN" ]; then
+      export MISE_GITHUB_TOKEN
+    else
+      unset MISE_GITHUB_TOKEN
+    fi
+  fi
   eval "$(mise activate zsh)"
 fi
 
