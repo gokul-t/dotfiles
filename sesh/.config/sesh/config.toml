@@ -70,13 +70,8 @@ startup_script = "yazi"
 [[window]]
 name = "main & sub"
 startup_script = "git status"
-panes = [ "dot-main-pane", "dot-sub-pane" ]
+panes = [ "dot-sub-pane" ]
 layout = "main-vertical"
-
-[[pane]]
-name = "dot-main-pane"
-startup_command = "git status"
-focus = true
 
 [[pane]]
 name = "dot-sub-pane"
