@@ -55,3 +55,52 @@ dotfiles_gnome_favorite_applications:
   - org.mozilla.thunderbird.desktop
   - org.gnome.Settings.desktop
   - jetbrains-idea-70dbeef3-00f3-46d6-929a-ee49dce1ef3b.desktop
+
+# GNOME Shell extensions are declared by UUID so a fresh machine can restore
+# them. `source: ego` entries are installed and upgraded from
+# extensions.gnome.org; `source: package` entries come from distro packages.
+dotfiles_gnome_extensions:
+  - uuid: auto-move-windows@gnome-shell-extensions.gcampax.github.com
+    source: ego
+    enabled: true
+  - uuid: blur-my-shell@aunetx
+    source: ego
+    enabled: true
+  - uuid: focused-window-dbus@flexagoon.com
+    source: ego
+    enabled: true
+  - uuid: space-bar@luchrioh
+    source: ego
+    enabled: true
+  - uuid: tactile@lundal.io
+    source: ego
+    enabled: true
+  - uuid: xremap@k0kubun.com
+    source: ego
+    enabled: true
+  - uuid: apps-menu@gnome-shell-extensions.gcampax.github.com
+    source: package
+    enabled: true
+  - uuid: places-menu@gnome-shell-extensions.gcampax.github.com
+    source: package
+    enabled: true
+  - uuid: launch-new-instance@gnome-shell-extensions.gcampax.github.com
+    source: package
+    enabled: false
+  - uuid: window-list@gnome-shell-extensions.gcampax.github.com
+    source: package
+    enabled: false
+
+# Extensions that only exist as distro packages on a particular platform.
+dotfiles_gnome_extensions_fedora:
+  - uuid: background-logo@fedorahosted.org
+    source: package
+    enabled: true
+
+# Preferences captured with `dconf dump /org/gnome/shell/extensions/<name>/`.
+# auto-move-windows is not tracked because its application list contains
+# machine-generated JetBrains desktop IDs.
+dotfiles_gnome_extension_prefs:
+  - tactile
+  - space-bar
+  - blur-my-shell

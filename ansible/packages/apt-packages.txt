@@ -22,6 +22,9 @@ ripgrep
 jq
 tree
 
+# GNOME desktop extensions
+gnome-shell-extensions
+
 # Build dependencies for mise-managed tools
 fontconfig
 gcc

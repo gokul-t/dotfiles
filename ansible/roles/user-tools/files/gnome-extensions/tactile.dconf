@@ -1,0 +1,11 @@
+[/]
+layout-3-col-0=0
+layout-4-col-0=1
+layout-4-col-1=1
+layout-4-col-2=0
+layout-4-col-3=0
+layout-4-row-2=0
+monitor-0-layout=4
+show-settings=['<Shift><Control><Super>w']
+show-tiles=['<Control><Super>w']
+tile-0-0=['q']

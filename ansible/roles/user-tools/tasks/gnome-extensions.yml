@@ -1,0 +1,189 @@
+---
+- name: Create the GNOME extension cache
+  ansible.builtin.file:
+    path: "{{ ansible_facts['env']['HOME'] }}/.cache/dotfiles/gnome-extensions"
+    state: directory
+    mode: "0755"
+
+- name: Read the GNOME Shell version
+  ansible.builtin.command: gnome-shell --version
+  register: dotfiles_gnome_shell_version_raw
+  changed_when: false
+  check_mode: false
+
+- name: Select the configured extensions for this platform
+  ansible.builtin.set_fact:
+    dotfiles_gnome_extensions_selected: >-
+      {{
+        dotfiles_gnome_extensions
+        + (dotfiles_gnome_extensions_fedora | default([])
+           if ansible_facts['distribution'] == 'Fedora' else [])
+      }}
+    dotfiles_gnome_shell_major: "{{ dotfiles_gnome_shell_version_raw.stdout | regex_search('[0-9]+') }}"
+
+- name: Resolve the enabled and disabled extension lists
+  ansible.builtin.set_fact:
+    dotfiles_gnome_extensions_enabled: >-
+      {{
+        dotfiles_gnome_extensions_selected
+        | selectattr('enabled') | map(attribute='uuid') | list
+      }}
+    dotfiles_gnome_extensions_disabled: >-
+      {{
+        dotfiles_gnome_extensions_selected
+        | rejectattr('enabled') | map(attribute='uuid') | list
+      }}
+
+- name: Initialize the extension bundle index
+  ansible.builtin.set_fact:
+    dotfiles_gnome_extension_bundles: {}
+    dotfiles_gnome_installed_versions: {}
+
+- name: Resolve extension bundles from extensions.gnome.org
+  ansible.builtin.uri:
+    url: >-
+      https://extensions.gnome.org/extension-info/?uuid={{ item.uuid | urlencode }}&shell_version={{ dotfiles_gnome_shell_major }}
+    return_content: true
+    status_code: [200, 400, 404]
+  loop: "{{ dotfiles_gnome_extensions_selected | selectattr('source', 'equalto', 'ego') | list }}"
+  loop_control:
+    label: "{{ item.uuid }}"
+  register: dotfiles_gnome_extension_lookups
+  changed_when: false
+  check_mode: false
+
+- name: Fail when an extension has no compatible release
+  ansible.builtin.assert:
+    that:
+      - item.status == 200
+    fail_msg: >-
+      {{ item.item.uuid }} has no release compatible with
+      GNOME Shell {{ dotfiles_gnome_shell_major }}.
+    quiet: true
+  loop: "{{ dotfiles_gnome_extension_lookups.results | default([]) }}"
+  loop_control:
+    label: "{{ item.item.uuid }}"
+
+- name: Index the resolved extension bundles
+  ansible.builtin.set_fact:
+    dotfiles_gnome_extension_bundles: >-
+      {{
+        dotfiles_gnome_extension_bundles
+        | combine({ item.item.uuid: item.json })
+      }}
+  loop: "{{ dotfiles_gnome_extension_lookups.results | default([]) }}"
+  loop_control:
+    label: "{{ item.item.uuid }}"
+  when: item.status == 200
+
+- name: Read the installed version of each managed extension
+  ansible.builtin.command:
+    argv:
+      - jq
+      - -r
+      - .version
+      - "{{ ansible_facts['env']['HOME'] }}/.local/share/gnome-shell/extensions/{{ item.key }}/metadata.json"
+  loop: "{{ dotfiles_gnome_extension_bundles | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  register: dotfiles_gnome_extension_versions
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Index the installed extension versions
+  ansible.builtin.set_fact:
+    dotfiles_gnome_installed_versions: >-
+      {{
+        dotfiles_gnome_installed_versions
+        | combine({ item.item.key: item.stdout | default('0') | int })
+      }}
+  loop: "{{ dotfiles_gnome_extension_versions.results }}"
+  loop_control:
+    label: "{{ item.item.key }}"
+
+- name: Download changed extension bundles
+  ansible.builtin.get_url:
+    url: >-
+      {{ item.value.download_url if item.value.download_url.startswith('http')
+         else 'https://extensions.gnome.org' ~ item.value.download_url }}
+    dest: "{{ ansible_facts['env']['HOME'] }}/.cache/dotfiles/gnome-extensions/{{ item.key }}-{{ item.value.version }}.zip"
+    mode: "0644"
+  loop: "{{ dotfiles_gnome_extension_bundles | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  when: dotfiles_gnome_installed_versions[item.key] != (item.value.version | int)
+
+- name: Install changed extension bundles
+  ansible.builtin.command:
+    argv:
+      - gnome-extensions
+      - install
+      - --force
+      - "{{ ansible_facts['env']['HOME'] }}/.cache/dotfiles/gnome-extensions/{{ item.key }}-{{ item.value.version }}.zip"
+  loop: "{{ dotfiles_gnome_extension_bundles | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  when: dotfiles_gnome_installed_versions[item.key] != (item.value.version | int)
+  changed_when: true
+
+- name: Enable user extensions
+  community.general.dconf:
+    key: /org/gnome/shell/disable-user-extensions
+    value: "false"
+    state: present
+
+- name: Declare the enabled GNOME extensions
+  community.general.dconf:
+    key: /org/gnome/shell/enabled-extensions
+    value: "{{ dotfiles_gnome_extensions_enabled | string }}"
+    state: present
+
+- name: Declare the disabled GNOME extensions
+  community.general.dconf:
+    key: /org/gnome/shell/disabled-extensions
+    value: "{{ dotfiles_gnome_extensions_disabled | string }}"
+    state: present
+
+- name: Read the installed extensions
+  ansible.builtin.command: gnome-extensions list
+  register: dotfiles_gnome_installed_extensions
+  changed_when: false
+  check_mode: false
+
+- name: Verify that every enabled extension is installed
+  ansible.builtin.assert:
+    that:
+      - item in dotfiles_gnome_installed_extensions.stdout_lines
+    fail_msg: "{{ item }} is configured but not installed."
+    quiet: true
+  loop: "{{ dotfiles_gnome_extensions_enabled }}"
+
+- name: Read the managed extension preferences
+  ansible.builtin.command: dconf dump /org/gnome/shell/extensions/{{ item }}/
+  loop: "{{ dotfiles_gnome_extension_prefs }}"
+  register: dotfiles_gnome_extension_prefs_current
+  changed_when: false
+  check_mode: false
+
+- name: Reset managed extension preferences that have drifted
+  ansible.builtin.command: dconf reset -f /org/gnome/shell/extensions/{{ item.item }}/
+  loop: "{{ dotfiles_gnome_extension_prefs_current.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when: >-
+    (item.stdout | trim) !=
+    (lookup('file', role_path ~ '/files/gnome-extensions/' ~ item.item ~ '.dconf') | trim)
+  changed_when: true
+
+- name: Load the managed extension preferences
+  ansible.builtin.command: dconf load /org/gnome/shell/extensions/{{ item.item }}/
+  args:
+    stdin: "{{ lookup('file', role_path ~ '/files/gnome-extensions/' ~ item.item ~ '.dconf') }}"
+  loop: "{{ dotfiles_gnome_extension_prefs_current.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when: >-
+    (item.stdout | trim) !=
+    (lookup('file', role_path ~ '/files/gnome-extensions/' ~ item.item ~ '.dconf') | trim)
+  changed_when: true

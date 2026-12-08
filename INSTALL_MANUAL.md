@@ -99,6 +99,23 @@ cp ~/.dotfiles/git/.identity.conf.example ~/.dotfiles/git/.identity.conf
 
 Edit `.identity.conf` with your name and email.
 
+## 6. GNOME extensions (optional)
+
+Add the UUID to `dotfiles_gnome_extensions` in `ansible/vars.yml`:
+
+```yaml
+- { uuid: <uuid>@<domain>, source: ego, enabled: true }
+```
+
+To back up its settings, add its name to `dotfiles_gnome_extension_prefs` and dump them:
+
+```sh
+dconf dump /org/gnome/shell/extensions/<name>/ \
+  > ansible/roles/user-tools/files/gnome-extensions/<name>.dconf
+```
+
+Log out and back in once on Wayland after installing an extension.
+
 ## Troubleshooting
 
 - **Fonts**: install MesloLGS Nerd Font and select it in Ghostty.

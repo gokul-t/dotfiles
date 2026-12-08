@@ -13,3 +13,7 @@
     value: "{{ dotfiles_gnome_favorite_applications | string }}"
     state: present
   when: ansible_facts['env']['DESKTOP_SESSION'] | default('') | lower == 'gnome'
+
+- name: Manage GNOME Shell extensions
+  ansible.builtin.include_tasks: gnome-extensions.yml
+  when: ansible_facts['env']['DESKTOP_SESSION'] | default('') | lower == 'gnome'

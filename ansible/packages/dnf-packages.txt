@@ -49,6 +49,13 @@ tree
 # Terminal/UI
 ghostty
 
+# GNOME desktop extensions
+gnome-shell-extension-apps-menu
+gnome-shell-extension-background-logo
+gnome-shell-extension-launch-new-instance
+gnome-shell-extension-places-menu
+gnome-shell-extension-window-list
+
 # Browser ad blocking
 mozilla-ublock-origin
 
