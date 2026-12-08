@@ -23,7 +23,7 @@ Neovim (LazyVim), tmux, Ghostty, Zsh, Starship, Sesh, mise, fzf, ripgrep, zoxide
 - `prefix + r`: reload tmux
 - `prefix + T`: session picker
 - `Ctrl + h/j/k/l`: move between tmux panes and Neovim splits
-- `Ctrl + Alt + U/D`: scroll in TUIs
+- `Ctrl + Alt + U/D`: scroll in TUIs; `U` also scrolls tmux history from a shell, and `D` pages back down
 
 ## Troubleshooting
 
