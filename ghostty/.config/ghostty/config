@@ -7,6 +7,14 @@ background-opacity = 0.80
 background-blur-radius = 20
 # Let cells with an explicit background stay transparent too.
 background-opacity-cells = true
+
+# Use a saturated accent block instead of Catppuccin's near-white rosewater so
+# a selection reads as a highlight rather than as more text. Ghostty keeps
+# selected cells fully opaque, so this stays visible both in the opaque
+# fullscreen window (macOS disables background opacity there) and in the
+# translucent windowed one.
+selection-background = #89b4fa
+selection-foreground = #1e1e2e
 gtk-titlebar-hide-when-maximized = true
 maximize = true
 
