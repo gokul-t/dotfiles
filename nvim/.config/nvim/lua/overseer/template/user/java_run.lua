@@ -5,7 +5,7 @@ return {
     return {
       cmd = { "java", file },
       cwd = vim.fn.expand("%:p:h"),
-      components = { { "on_output_quickfix", open = true }, "default" },
+      components = { { "open_output", on_start = "always", direction = "dock" }, "default" },
     }
   end,
   condition = {

@@ -5,7 +5,7 @@ return {
     return {
       cmd = { "go", "test", "-v", "./..." },
       cwd = vim.fs.root(dir, { "go.mod" }) or dir,
-      components = { { "on_output_quickfix", open = true }, "default" },
+      components = { { "open_output", on_start = "always", direction = "dock" }, "default" },
     }
   end,
   condition = {

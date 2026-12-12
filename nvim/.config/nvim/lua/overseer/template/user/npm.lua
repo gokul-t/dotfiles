@@ -41,7 +41,7 @@ local task = {
     return {
       cmd = { "npm", "run", params.script },
       cwd = root,
-      components = { { "on_output_quickfix", open = true }, "default" },
+      components = { { "open_output", on_start = "always", direction = "dock" }, "default" },
     }
   end,
 }

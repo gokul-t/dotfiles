@@ -5,7 +5,7 @@ return {
     return {
       cmd = { vim.fn.expand("%:p:r") },
       cwd = dir,
-      components = { { "on_output_quickfix", open = true }, "default" },
+      components = { { "open_output", on_start = "always", direction = "dock" }, "default" },
     }
   end,
   condition = {
