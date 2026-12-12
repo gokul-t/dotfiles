@@ -4,83 +4,13 @@
 -- overrides: JDK runtimes, a JDK 21+ launcher, Lombok, per-project workspace
 -- directories, and source/decompiled-source lookups.
 
+local java_project = require("java.project")
+
 local function executable(path)
   return path ~= nil and path ~= "" and vim.fn.executable(path) == 1
 end
 
-local function release_major(home)
-  local ok, lines = pcall(vim.fn.readfile, home .. "/release")
-  if not ok then
-    return nil
-  end
-  for _, line in ipairs(lines) do
-    local version = line:match('^JAVA_VERSION="([^"]+)"')
-    if version then
-      return tonumber(version:match("^1%.(%d+)") or version:match("^(%d+)"))
-    end
-  end
-end
-
--- Ask mise for the JDK selected for a project. Failures (mise missing, no Java
--- configured or installed, timeout) fall back to the other discovery sources.
-local function mise_java_home(root)
-  if not root or vim.fn.executable("mise") ~= 1 then
-    return nil
-  end
-  local ok, result = pcall(function()
-    return vim.system({ "mise", "where", "java" }, { cwd = root, text = true }):wait(3000)
-  end)
-  if not ok or result.code ~= 0 then
-    return nil
-  end
-  local home = vim.trim(vim.split(result.stdout or "", "\n")[1] or "")
-  return home ~= "" and home or nil
-end
-
--- With a project root, the JDK mise selects for it is listed first so it wins
--- its major version in `java_runtimes`. Returns the homes and that JDK.
-local function jdk_homes(root)
-  local homes, seen = {}, {}
-  local project
-
-  local function add(path)
-    if not path or not executable(path .. "/bin/java") then
-      return
-    end
-    local real = vim.uv.fs_realpath(path) or path
-    if seen[real] then
-      return
-    end
-    seen[real] = true
-    local jdk = { home = real, major = release_major(real) }
-    homes[#homes + 1] = jdk
-    return jdk
-  end
-
-  project = add(mise_java_home(root))
-  add(vim.env.JAVA_HOME)
-  for _, pattern in ipairs({
-    "~/.local/share/mise/installs/java/*",
-    "~/.asdf/installs/java/*",
-    "~/.sdkman/candidates/java/*",
-    "~/.jdks/*",
-    "/usr/lib/jvm/*",
-    "/usr/java/*",
-    "/opt/java/*",
-    "~/Library/Java/JavaVirtualMachines/*/Contents/Home",
-    "/Library/Java/JavaVirtualMachines/*/Contents/Home",
-    "/opt/homebrew/opt/openjdk*/libexec/openjdk.jdk/Contents/Home",
-    "/usr/local/opt/openjdk*/libexec/openjdk.jdk/Contents/Home",
-  }) do
-    for _, path in ipairs(vim.fn.glob(pattern, false, true)) do
-      add(path)
-    end
-  end
-
-  return homes, project
-end
-
-local jdks = jdk_homes()
+local jdks = java_project.jdk_homes()
 
 -- eclipse.jdt.ls bundles require Java 21/25. Rank every candidate: prefer exactly
 -- 25, then a newer JDK, then exactly 21, then a newer JDK below 25. The project's
@@ -252,20 +182,6 @@ return {
         return vim.fn.stdpath("cache") .. "/jdtls/" .. project_name .. "/workspace"
       end
 
-      local root_markers = {
-        "mvnw",
-        "gradlew",
-        "pom.xml",
-        "build.gradle",
-        "build.gradle.kts",
-        "settings.gradle",
-        "settings.gradle.kts",
-        "build.xml",
-        ".project",
-        ".classpath",
-        ".git",
-      }
-
       opts.root_dir = function(path)
         -- Class files and jdt:// buffers belong to an already running project.
         if path:match("^jdt://") or path:match("%.class$") then
@@ -274,7 +190,7 @@ return {
             return root
           end
         end
-        return vim.fs.root(path, root_markers)
+        return java_project.root(path)
       end
 
       opts.settings = opts.settings or {}
@@ -423,7 +339,7 @@ return {
       local jdtls_overrides = opts.jdtls
       opts.jdtls = function(config)
         config = vim.tbl_deep_extend("force", config, jdtls_overrides)
-        local homes, project = jdk_homes(config.root_dir)
+        local homes, project = java_project.jdk_homes(config.root_dir)
         config.settings = vim.deepcopy(config.settings or {})
         config.settings.java = config.settings.java or {}
         config.settings.java.configuration = config.settings.java.configuration or {}
