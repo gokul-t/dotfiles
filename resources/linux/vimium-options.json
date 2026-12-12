@@ -21,6 +21,7 @@
       "pattern": "https?://labex.io/*"
     }
   ],
+  "grabBackFocus": true,
   "ignoreKeyboardLayout": true,
   "keyMappings": "map <c-]> passNextKey\nmapkey <m-[> <c-[>\n\nunmap H\nunmap L\nunmap J\nunmap K\nmap H previousTab\nmap L nextTab\n\nmap [ goBack\nmap ] goForward\nmap J goBack\nmap K goForward",
   "newTabDestination": "browserNewTabPage",
