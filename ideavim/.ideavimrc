@@ -19,3 +19,50 @@ set noideaoutsideeditor
 " Re-arm NERDTree if its keys ever stop working, e.g. after the Project View
 " component is rebuilt. Run it from an editor buffer.
 nnoremap <silent> <leader>nR :set noNERDTree<CR>:set NERDTree<CR>
+
+" Personal Neovim mappings and options.
+set wrap
+
+let g:WhichKeyDesc_personal_preserve_paste = "<leader>P Delete and paste without replacing register"
+xnoremap <leader>P "_dP
+
+let g:WhichKeyDesc_personal_scroll_down = "<C-d> Scroll down and center"
+nnoremap <C-d> <C-d>zz
+
+let g:WhichKeyDesc_personal_scroll_up = "<C-u> Scroll up and center"
+nnoremap <C-u> <C-u>zz
+
+let g:WhichKeyDesc_personal_search_next = "n Next search result and center"
+nnoremap n nzzzv
+
+let g:WhichKeyDesc_personal_search_previous = "N Previous search result and center"
+nnoremap N Nzzzv
+
+let g:WhichKeyDesc_personal_java_organize_imports = "<leader>co Organize imports (Java)"
+nnoremap <leader>co <Action>(OptimizeImports)
+
+let g:WhichKeyDesc_personal_java_extract_variable = "<leader>cxv Extract variable (Java)"
+nnoremap <leader>cxv <Action>(IntroduceVariable)
+xnoremap <leader>cxv <Action>(IntroduceVariable)
+
+let g:WhichKeyDesc_personal_java_extract_constant = "<leader>cxc Extract constant (Java)"
+nnoremap <leader>cxc <Action>(IntroduceConstant)
+xnoremap <leader>cxc <Action>(IntroduceConstant)
+
+let g:WhichKeyDesc_personal_java_super_implementation = "<leader>cgs Goto super implementation (Java)"
+nnoremap <leader>cgs <Action>(GotoSuperMethod)
+
+let g:WhichKeyDesc_personal_java_test_subjects = "<leader>cgS Goto test subjects (Java)"
+nnoremap <leader>cgS :echo 'No equivalent in IntelliJ.'<cr>
+
+let g:WhichKeyDesc_personal_swap_buffer_left = "<leader><leader>h Swap buffer left"
+nnoremap <leader><leader>h :echo 'No equivalent in IntelliJ.'<cr>
+
+let g:WhichKeyDesc_personal_swap_buffer_down = "<leader><leader>j Swap buffer down"
+nnoremap <leader><leader>j :echo 'No equivalent in IntelliJ.'<cr>
+
+let g:WhichKeyDesc_personal_swap_buffer_up = "<leader><leader>k Swap buffer up"
+nnoremap <leader><leader>k :echo 'No equivalent in IntelliJ.'<cr>
+
+let g:WhichKeyDesc_personal_swap_buffer_right = "<leader><leader>l Swap buffer right"
+nnoremap <leader><leader>l :echo 'No equivalent in IntelliJ.'<cr>
