@@ -45,10 +45,6 @@ local function mise_java_home(root)
   return home ~= "" and home or nil
 end
 
-function M.root(path)
-  return vim.fs.root(path, M.root_markers)
-end
-
 function M.jdk_homes(root)
   local homes, seen = {}, {}
   local project
@@ -182,6 +178,37 @@ local function directories(path)
   return result
 end
 
+local function has_maven_modules(dir)
+  if not has(dir, "pom.xml") then
+    return false
+  end
+  local path = vim.fs.joinpath(dir, "pom.xml")
+  local ok, lines = pcall(vim.fn.readfile, path)
+  if not ok then
+    return false
+  end
+  local pom = table.concat(lines, "\n")
+  return pom:match("<modules%s*>") ~= nil and pom:match("</modules%s*>") ~= nil
+end
+
+function M.root(path)
+  local fallback
+  for _, dir in ipairs(directories(path)) do
+    if has_gradle_settings(dir) or has_maven_modules(dir) then
+      return dir
+    end
+    if not fallback then
+      for _, marker in ipairs(M.root_markers) do
+        if has(dir, marker) then
+          fallback = dir
+          break
+        end
+      end
+    end
+  end
+  return fallback
+end
+
 local function build_contexts(path)
   if not path or path == "" then
     return nil, nil
@@ -231,14 +258,15 @@ local function build_contexts(path)
 
   local maven
   if maven_module then
-    local root = maven_wrapper or maven_root or maven_module
+    local root = maven_root or maven_wrapper or maven_module
     local wrapper = vim.fs.joinpath(maven_wrapper or root, "mvnw")
+    local relative = vim.fs.relpath(root, maven_module)
     maven = {
       name = "Maven",
       root = root,
       module = maven_module,
       cmd = vim.fn.executable(wrapper) == 1 and wrapper or "mvn",
-      default_task = "test",
+      default_task = relative and relative ~= "." and ("-pl " .. relative .. " -am test") or "test",
     }
   end
 
