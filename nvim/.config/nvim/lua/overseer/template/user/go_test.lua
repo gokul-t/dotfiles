@@ -4,7 +4,7 @@ return {
     local dir = vim.fn.expand("%:p:h")
     return {
       cmd = { "go", "test", "-v", "./..." },
-      cwd = dir,
+      cwd = vim.fs.root(dir, { "go.mod" }) or dir,
       components = { { "on_output_quickfix", open = true }, "default" },
     }
   end,

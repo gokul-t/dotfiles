@@ -27,17 +27,6 @@ return {
           winblend = 0,
         },
       },
-      templates = {
-        "builtin",
-        "user.cpp_build",
-        "user.cpp_run",
-        "user.py_test",
-        "user.go_test",
-        "user.make",
-        "user.cmake",
-        "user.npm",
-        "user.cargo",
-      },
     },
     -- stylua: ignore
     keys = {

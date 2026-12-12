@@ -6,6 +6,7 @@ return {
     return {
       cmd = { "g++" },
       args = { "-std=c++17", "-Wall", "-Wextra", "-O2", file, "-o", outfile },
+      cwd = vim.fn.expand("%:p:h"),
       components = { { "on_output_quickfix", open = true }, "default" },
     }
   end,

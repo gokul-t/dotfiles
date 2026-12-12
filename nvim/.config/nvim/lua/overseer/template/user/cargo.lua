@@ -1,0 +1,30 @@
+local markers = { "Cargo.toml" }
+
+local task = {
+  name = "Cargo",
+  builder = function()
+    local root = vim.fs.root(vim.fn.expand("%:p:h"), markers)
+    if not root then
+      error("No Cargo.toml found")
+    end
+    local cargo_toml = vim.fn.readfile(root .. "/Cargo.toml")
+    local content = table.concat(cargo_toml, "\n")
+    local args = content:match("%[workspace%]") and { "build", "--workspace" } or { "build" }
+    return {
+      cmd = { "cargo" },
+      args = args,
+      cwd = root,
+      components = { { "on_output_quickfix", open = true }, "default" },
+    }
+  end,
+}
+
+return {
+  name = "user.cargo",
+  generator = function(opts)
+    if vim.fs.root(opts.dir, markers) then
+      return { task }
+    end
+    return {}
+  end,
+}

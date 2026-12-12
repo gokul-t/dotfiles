@@ -1,9 +1,10 @@
 return {
   name = "C++ Run",
   builder = function()
-    local outfile = vim.fn.expand("%:p:r")
+    local dir = vim.fn.expand("%:p:h")
     return {
-      cmd = { outfile },
+      cmd = { vim.fn.expand("%:p:r") },
+      cwd = dir,
       components = { { "on_output_quickfix", open = true }, "default" },
     }
   end,
