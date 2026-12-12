@@ -1,3 +1,14 @@
+local generated_excludes = {
+  "**/.git/**",
+  "**/node_modules/**",
+  "**/.gradle/**",
+  "**/target/**",
+  "**/build/**",
+  "**/out/**",
+  "**/dist/**",
+  "**/*.class",
+}
+
 return {
   "folke/snacks.nvim",
   ---@type snacks.Config
@@ -7,10 +18,11 @@ return {
       sources = {
         files = {
           hidden = true,
+          exclude = generated_excludes,
         },
         explorer = {
           hidden = true,
-          exclude = { "node_modules", ".git" },
+          exclude = generated_excludes,
         },
       },
     },
