@@ -134,32 +134,125 @@ function M.task_env(root)
   }
 end
 
-function M.build_tool(root)
-  if not root then
-    return nil
+local function has(dir, name)
+  return vim.uv.fs_stat(vim.fs.joinpath(dir, name)) ~= nil
+end
+
+local function has_gradle_build(dir)
+  return has(dir, "build.gradle") or has(dir, "build.gradle.kts")
+end
+
+local function has_gradle_settings(dir)
+  return has(dir, "settings.gradle") or has(dir, "settings.gradle.kts")
+end
+
+local function application_plugin(dir)
+  for _, name in ipairs({ "build.gradle", "build.gradle.kts" }) do
+    local path = vim.fs.joinpath(dir, name)
+    if has(dir, name) then
+      local ok, lines = pcall(vim.fn.readfile, path)
+      if ok then
+        local text = table.concat(lines, "\n")
+        if text:match("id%s+['\"]application['\"]")
+          or text:match("id%s*%(%s*['\"]application['\"]%s*%)")
+          or text:match("apply%s+plugin%s*:%s*['\"]application['\"]")
+        then
+          return true
+        end
+      end
+    end
+  end
+  return false
+end
+
+local function directories(path)
+  local current = vim.fn.isdirectory(path) == 1 and path or vim.fs.dirname(path)
+  local result = {}
+  while current and current ~= "" do
+    result[#result + 1] = current
+    if has(current, ".git") then
+      break
+    end
+    local parent = vim.fs.dirname(current)
+    if parent == current then
+      break
+    end
+    current = parent
+  end
+  return result
+end
+
+local function build_contexts(path)
+  if not path or path == "" then
+    return nil, nil
   end
 
-  if vim.uv.fs_stat(vim.fs.joinpath(root, "settings.gradle"))
-    or vim.uv.fs_stat(vim.fs.joinpath(root, "settings.gradle.kts"))
-    or vim.uv.fs_stat(vim.fs.joinpath(root, "build.gradle"))
-    or vim.uv.fs_stat(vim.fs.joinpath(root, "build.gradle.kts"))
-  then
-    local wrapper = vim.fs.joinpath(root, "gradlew")
-    return {
+  local dirs = directories(path)
+  local gradle_module, gradle_root, gradle_wrapper
+  local maven_module, maven_root, maven_wrapper
+  for _, dir in ipairs(dirs) do
+    if not gradle_module and has_gradle_build(dir) then
+      gradle_module = dir
+    end
+    if not gradle_root and has_gradle_settings(dir) then
+      gradle_root = dir
+    end
+    if not gradle_wrapper and has(dir, "gradlew") then
+      gradle_wrapper = dir
+    end
+    if not maven_module and has(dir, "pom.xml") then
+      maven_module = dir
+    end
+    if has(dir, "pom.xml") then
+      maven_root = dir
+    end
+    if not maven_wrapper and has(dir, "mvnw") then
+      maven_wrapper = dir
+    end
+  end
+
+  local gradle
+  if gradle_module then
+    local root = gradle_root or gradle_wrapper or gradle_module
+    local module = gradle_module
+    local relative = vim.fs.relpath(root, module)
+    local prefix = relative and relative ~= "." and (":" .. relative:gsub("/", ":")) or ""
+    local has_application = application_plugin(module)
+    local wrapper = vim.fs.joinpath(gradle_wrapper or root, "gradlew")
+    gradle = {
       name = "Gradle",
+      root = root,
+      module = module,
       cmd = vim.fn.executable(wrapper) == 1 and wrapper or "gradle",
-      default_task = "test",
+      default_task = prefix .. (has_application and ":run" or ":test"),
+      configured_application = has_application,
     }
   end
 
-  if vim.uv.fs_stat(vim.fs.joinpath(root, "pom.xml")) then
-    local wrapper = vim.fs.joinpath(root, "mvnw")
-    return {
+  local maven
+  if maven_module then
+    local root = maven_wrapper or maven_root or maven_module
+    local wrapper = vim.fs.joinpath(maven_wrapper or root, "mvnw")
+    maven = {
       name = "Maven",
+      root = root,
+      module = maven_module,
       cmd = vim.fn.executable(wrapper) == 1 and wrapper or "mvn",
       default_task = "test",
     }
   end
+
+  return gradle, maven
+end
+
+function M.gradle_context(path)
+  local gradle = build_contexts(path)
+  return gradle
+end
+
+function M.maven_context(path)
+  local _, maven = build_contexts(path)
+  return maven
 end
 
 return M

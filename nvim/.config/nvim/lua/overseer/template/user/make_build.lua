@@ -1,18 +1,14 @@
-local markers = { "Cargo.toml" }
+local markers = { "Makefile", "makefile", "GNUmakefile" }
 
 local task = {
-  name = "Cargo",
+  name = "Make Build",
   builder = function()
     local root = vim.fs.root(vim.fn.expand("%:p:h"), markers)
     if not root then
-      error("No Cargo.toml found")
+      error("No Makefile found")
     end
-    local cargo_toml = vim.fn.readfile(root .. "/Cargo.toml")
-    local content = table.concat(cargo_toml, "\n")
-    local args = content:match("%[workspace%]") and { "build", "--workspace" } or { "build" }
     return {
-      cmd = { "cargo" },
-      args = args,
+      cmd = { "make" },
       cwd = root,
       components = { { "open_output", on_start = "always", direction = "dock" }, "default" },
     }
@@ -20,7 +16,7 @@ local task = {
 }
 
 return {
-  name = "user.cargo",
+  name = "user.make_build",
   generator = function(opts)
     if vim.fs.root(opts.dir, markers) then
       return { task }

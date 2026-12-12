@@ -47,7 +47,7 @@ local task = {
 }
 
 return {
-  name = "user.npm",
+  name = "user.npm_script",
   generator = function(opts)
     local root = vim.fs.root(opts.dir, markers)
     if root and #scripts(root) > 0 then

@@ -1,14 +1,14 @@
-local markers = { "Makefile", "makefile", "GNUmakefile" }
+local markers = { "CMakeLists.txt" }
 
 local task = {
-  name = "Make",
+  name = "CMake Build",
   builder = function()
     local root = vim.fs.root(vim.fn.expand("%:p:h"), markers)
     if not root then
-      error("No Makefile found")
+      error("No CMakeLists.txt found")
     end
     return {
-      cmd = { "make" },
+      cmd = { "cmake", "--build", "build" },
       cwd = root,
       components = { { "open_output", on_start = "always", direction = "dock" }, "default" },
     }
@@ -16,7 +16,7 @@ local task = {
 }
 
 return {
-  name = "user.make",
+  name = "user.cmake_build",
   generator = function(opts)
     if vim.fs.root(opts.dir, markers) then
       return { task }
