@@ -80,7 +80,7 @@ dotfiles_gnome_extensions:
     source: ego
     enabled: true
   - uuid: merge-workspaces@gokult
-    source: local
+    source: ego
     enabled: true
   - uuid: apps-menu@gnome-shell-extensions.gcampax.github.com
     source: package
