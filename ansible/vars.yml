@@ -58,7 +58,8 @@ dotfiles_gnome_favorite_applications:
 
 # GNOME Shell extensions are declared by UUID so a fresh machine can restore
 # them. `source: ego` entries are installed and upgraded from
-# extensions.gnome.org; `source: package` entries come from distro packages.
+# extensions.gnome.org; `source: package` entries come from distro packages;
+# `source: local` entries are installed from their own repository.
 dotfiles_gnome_extensions:
   - uuid: auto-move-windows@gnome-shell-extensions.gcampax.github.com
     source: ego
@@ -77,6 +78,9 @@ dotfiles_gnome_extensions:
     enabled: true
   - uuid: xremap@k0kubun.com
     source: ego
+    enabled: true
+  - uuid: merge-workspaces@gokult
+    source: local
     enabled: true
   - uuid: apps-menu@gnome-shell-extensions.gcampax.github.com
     source: package
