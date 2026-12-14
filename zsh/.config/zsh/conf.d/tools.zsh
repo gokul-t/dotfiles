@@ -4,7 +4,7 @@ fi
 
 n() {
     if (( $# == 0 )); then
-        "${EDITOR:-vi}" "$HOME/Documents/notes/inbox.md"
+        sesh connect "Notes 📓"
         return
     fi
 
