@@ -2,26 +2,38 @@ local java_project = require("java.project")
 
 local M = {}
 
-function M.build(context)
-  local name = context.name .. " Project Task"
-  local desc = "Run a task using the project build tool"
-  if context.configured_application then
-    name = context.name .. " Configured Application"
-    desc = "Run the Gradle application.mainClass, which may differ from the current file"
-  elseif context.name == "Maven" then
-    desc = "Run Maven goals with the project wrapper; Maven has no standard application run goal"
-  end
+local function command_def(context, task)
+  local result = {
+    cmd = { context.cmd },
+    args = vim.split(task, "%s+", { trimempty = true }),
+    cwd = context.root,
+    components = { { "open_output", on_start = "always", direction = "dock" }, "default" },
+  }
+  result.env = java_project.task_env(context.root)
+  return result
+end
 
+local function action_task(context, action)
   return {
-    name = name,
-    desc = desc,
+    name = context.name .. ": " .. action.label,
+    desc = action.desc,
+    condition = { filetype = { "java" } },
+    builder = function()
+      return command_def(context, action.task)
+    end,
+  }
+end
+
+local function custom_task(context)
+  return {
+    name = context.name .. ": custom task",
+    desc = "Run any " .. context.name .. " task or arguments",
     condition = { filetype = { "java" } },
     params = function()
       return {
         task = {
           type = "string",
           desc = context.name .. " task to run",
-          default = context.default_task,
         },
       }
     end,
@@ -31,16 +43,18 @@ function M.build(context)
         error("No " .. context.name .. " task specified")
       end
 
-      local result = {
-        cmd = { context.cmd },
-        args = vim.split(task, "%s+", { trimempty = true }),
-        cwd = context.root,
-        components = { { "open_output", on_start = "always", direction = "dock" }, "default" },
-      }
-      result.env = java_project.task_env(context.root)
-      return result
+      return command_def(context, task)
     end,
   }
+end
+
+function M.tasks(context)
+  local tasks = {}
+  for _, action in ipairs(context.actions or {}) do
+    tasks[#tasks + 1] = action_task(context, action)
+  end
+  tasks[#tasks + 1] = custom_task(context)
+  return tasks
 end
 
 return M

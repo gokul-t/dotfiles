@@ -8,6 +8,6 @@ return {
       return {}
     end
     local context = java_project.maven_context(opts.dir)
-    return context and { java_task.build(context) } or {}
+    return context and java_task.tasks(context) or {}
   end,
 }

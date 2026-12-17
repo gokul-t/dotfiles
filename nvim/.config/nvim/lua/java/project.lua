@@ -161,6 +161,18 @@ local function application_plugin(dir)
   return false
 end
 
+local function has_spring_boot(dir)
+  for _, name in ipairs({ "build.gradle", "build.gradle.kts", "pom.xml" }) do
+    if has(dir, name) then
+      local ok, lines = pcall(vim.fn.readfile, vim.fs.joinpath(dir, name))
+      if ok and table.concat(lines, "\n"):match("org%.springframework%.boot") then
+        return true
+      end
+    end
+  end
+  return false
+end
+
 local function directories(path)
   local current = vim.fn.isdirectory(path) == 1 and path or vim.fs.dirname(path)
   local result = {}
@@ -245,14 +257,45 @@ local function build_contexts(path)
     local relative = vim.fs.relpath(root, module)
     local prefix = relative and relative ~= "." and (":" .. relative:gsub("/", ":")) or ""
     local has_application = application_plugin(module)
+    local spring_boot = has_spring_boot(module) or (gradle_root and has_spring_boot(gradle_root))
     local wrapper = vim.fs.joinpath(gradle_wrapper or root, "gradlew")
+    local actions = {}
+    if spring_boot then
+      actions[#actions + 1] = {
+        label = "bootRun",
+        task = prefix .. ":bootRun",
+        desc = "Run the Spring Boot application",
+      }
+    elseif has_application then
+      actions[#actions + 1] = {
+        label = "run",
+        task = prefix .. ":run",
+        desc = "Run the application",
+      }
+    end
+    actions[#actions + 1] = {
+      label = "test",
+      task = prefix .. ":test",
+      desc = "Run Gradle tests",
+    }
+    actions[#actions + 1] = {
+      label = "build",
+      task = prefix .. ":build",
+      desc = "Build and check the project",
+    }
+    actions[#actions + 1] = {
+      label = "clean",
+      task = prefix .. ":clean",
+      desc = "Clean Gradle build outputs",
+    }
     gradle = {
       name = "Gradle",
       root = root,
       module = module,
       cmd = vim.fn.executable(wrapper) == 1 and wrapper or "gradle",
-      default_task = prefix .. (has_application and ":run" or ":test"),
-      configured_application = has_application,
+      default_task = prefix .. (spring_boot and ":bootRun" or has_application and ":run" or ":test"),
+      spring_boot = spring_boot,
+      actions = actions,
     }
   end
 
@@ -261,12 +304,44 @@ local function build_contexts(path)
     local root = maven_root or maven_wrapper or maven_module
     local wrapper = vim.fs.joinpath(maven_wrapper or root, "mvnw")
     local relative = vim.fs.relpath(root, maven_module)
+    local module_prefix = relative and relative ~= "." and ("-pl " .. relative .. " -am ") or ""
+    local spring_boot = has_spring_boot(maven_module) or (maven_root and has_spring_boot(maven_root))
+    local actions = {}
+    if spring_boot then
+      actions[#actions + 1] = {
+        label = "spring-boot:run",
+        task = module_prefix .. "spring-boot:run",
+        desc = "Run the Spring Boot application",
+      }
+    end
+    actions[#actions + 1] = {
+      label = "test",
+      task = module_prefix .. "test",
+      desc = "Run Maven tests",
+    }
+    actions[#actions + 1] = {
+      label = "package",
+      task = module_prefix .. "package",
+      desc = "Build the project package",
+    }
+    actions[#actions + 1] = {
+      label = "verify",
+      task = module_prefix .. "verify",
+      desc = "Run Maven verification",
+    }
+    actions[#actions + 1] = {
+      label = "clean",
+      task = module_prefix .. "clean",
+      desc = "Clean Maven build outputs",
+    }
     maven = {
       name = "Maven",
       root = root,
       module = maven_module,
       cmd = vim.fn.executable(wrapper) == 1 and wrapper or "mvn",
-      default_task = relative and relative ~= "." and ("-pl " .. relative .. " -am test") or "test",
+      default_task = module_prefix .. (spring_boot and "spring-boot:run" or "test"),
+      spring_boot = spring_boot,
+      actions = actions,
     }
   end
 
