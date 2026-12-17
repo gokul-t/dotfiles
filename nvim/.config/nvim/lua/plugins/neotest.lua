@@ -1,0 +1,15 @@
+return {
+  {
+    "nvim-neotest/neotest",
+    optional = true,
+    dependencies = {
+      "rcasia/neotest-java",
+    },
+    opts = function(_, opts)
+      opts.adapters = opts.adapters or {}
+      opts.adapters["neotest-java"] = {}
+      table.insert(opts.adapters, "cucumber.neotest_adapter")
+      return opts
+    end,
+  },
+}

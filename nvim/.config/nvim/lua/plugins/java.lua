@@ -142,6 +142,11 @@ return {
   {
     "mfussenegger/nvim-jdtls",
     opts = function(_, opts)
+      -- Tests are handled by Neotest (neotest-java + cucumber adapter). Disable
+      -- LazyVim's JDTLS DAP test integration so its buffer-local <leader>tt/tr
+      -- mappings do not shadow Neotest's global mappings.
+      opts.test = false
+
       local cmd = opts.cmd or {}
 
       if launcher and not has_arg(cmd, "--java-executable") then

@@ -23,14 +23,13 @@ end
 -- Find the outermost Maven/Gradle root that contains the file. Gradle's
 -- settings.gradle is the most reliable aggregator marker; otherwise prefer the
 -- git root when it is itself a build root, and finally the nearest module.
-local function project_root(file)
-  local dir = vim.fs.dirname(file)
+local function root_for_dir(dir)
   if not dir or dir == "" then
     return nil
   end
 
   local git = vim.fs.root(dir, { ".git" })
-  local home = vim.fn.expand("~")
+  local home = vim.uv.os_homedir()
   local stop = git or (under(home, dir) and home or "/")
   local root
 
@@ -50,6 +49,10 @@ local function project_root(file)
   end
 
   return root or git or dir
+end
+
+local function project_root(file)
+  return root_for_dir(vim.fs.dirname(file))
 end
 
 local function module_dir(root, file)
@@ -212,6 +215,27 @@ local M = {}
 
 function M.project_root(file)
   return project_root(file)
+end
+
+function M.project_root_dir(dir)
+  return root_for_dir(dir)
+end
+
+function M.has_build_marker(dir)
+  return dir ~= nil and has_build_marker(dir)
+end
+
+function M.report_dirs(file)
+  local root = project_root(file)
+  if not root or not has_build_marker(root) then
+    return {}
+  end
+
+  local module = module_dir(root, file)
+  if is_gradle(root) then
+    return { vim.fs.joinpath(module, "build", "test-results", "test") }
+  end
+  return { vim.fs.joinpath(module, "target", "surefire-reports") }
 end
 
 function M.task_spec(file, line)
