@@ -5,12 +5,15 @@
 -- isolated Cucumber JSON reports, with a conservative JUnit XML fallback.
 local lib = require("neotest.lib")
 local xml = require("neotest.lib.xml")
+local nio = require("nio")
 local runner = require("cucumber.runner")
 local report = require("cucumber.report")
 
 local M = { name = "neotest-cucumber" }
 local output_files = {}
 local pending = {}
+-- Avoid running many ready parsers in the same event-loop turn.
+local discovery = nio.control.semaphore(1)
 
 vim.api.nvim_create_autocmd("VimLeavePre", {
   group = vim.api.nvim_create_augroup("UserCucumberOutput", { clear = true }),
@@ -38,8 +41,10 @@ local function trim(value)
 end
 
 local function main_thread()
-  if vim.in_fast_event() then
-    require("nio").scheduler()
+  if nio.current_task() then
+    nio.sleep(0)
+  elseif vim.in_fast_event() then
+    nio.scheduler()
   end
 end
 
@@ -348,6 +353,14 @@ function M.is_test_file(file_path)
 end
 
 function M.discover_positions(path)
+  if nio.current_task() then
+    local positions
+    discovery.with(function()
+      main_thread()
+      positions = parse_feature(path)
+    end)
+    return positions
+  end
   main_thread()
   return parse_feature(path)
 end

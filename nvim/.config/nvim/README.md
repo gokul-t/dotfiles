@@ -37,6 +37,9 @@ uses nvim-dap, and Overseer provides Maven and Gradle tasks. A healthy report
 does not verify that a project imported successfully or that tests and
 debugging work.
 
+Neotest's Java adapter only checks `.java` files, avoiding expensive Java test
+checks for payload files; Cucumber discovery yields between feature files.
+
 Cucumber Scenario Outlines retain one Neotest test per Examples data row,
 including multiple Examples blocks. Runs use an isolated JSON report to match
 results by feature path and source line, not scenario names. Fresh, unambiguous

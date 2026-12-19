@@ -17,7 +17,8 @@ return {
     },
     opts = function(_, opts)
       opts.adapters = opts.adapters or {}
-      opts.adapters["neotest-java"] = {}
+      opts.adapters["neotest-java"] = nil
+      table.insert(opts.adapters, "java.neotest_adapter")
       table.insert(opts.adapters, "cucumber.neotest_adapter")
       return opts
     end,
