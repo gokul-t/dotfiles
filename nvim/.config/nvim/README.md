@@ -20,6 +20,23 @@ project selection. Use `:JavaJdkRefresh` after installing a JDK or changing
 nonstandard mise configuration. New attachments/tasks use the refreshed
 selection; existing Java servers must be restarted to change their JVM.
 
+### Java troubleshooting
+
+Run `:checkhealth java` from a Java buffer to see the detected project
+root, task JDK, attached JDTLS root and launcher, configured runtimes, and
+Mason package status. A launcher may be undetermined when JDTLS uses a
+wrapper. A missing Mason package does not rule out a separately installed tool.
+If the root is unexpected, check the project's build files and wrappers. If
+the JDK is missing or unexpected, check `JAVA_HOME` and the project's mise
+selection, then use `:JavaJdkRefresh`; restart the Java server to apply changes
+to an existing attachment. If JDTLS is not attached, open a Java file and
+check `:LspInfo` and `:Mason`.
+
+Java tests use Neotest (including a separate Cucumber adapter); Java debugging
+uses nvim-dap, and Overseer provides Maven and Gradle tasks. A healthy report
+does not verify that a project imported successfully or that tests and
+debugging work.
+
 Cucumber Scenario Outlines retain one Neotest test per Examples data row,
 including multiple Examples blocks. Runs use an isolated JSON report to match
 results by feature path and source line, not scenario names. Fresh, unambiguous
