@@ -1,4 +1,5 @@
 -- Shared project discovery and command construction for Cucumber tasks.
+local project_context = require("project.context")
 local build_markers = {
   "settings.gradle",
   "settings.gradle.kts",
@@ -16,72 +17,17 @@ local function has_build_marker(dir)
   return false
 end
 
-local function under(parent, child)
-  return vim.fs.relpath(parent, child) ~= nil
-end
-
--- Find the outermost Maven/Gradle root that contains the file. Gradle's
--- settings.gradle is the most reliable aggregator marker; otherwise prefer the
--- git root when it is itself a build root, and finally the nearest module.
 local function root_for_dir(dir)
   if not dir or dir == "" then
     return nil
   end
 
-  local git = vim.fs.root(dir, { ".git" })
-  local home = vim.uv.os_homedir()
-  local stop = git or (under(home, dir) and home or "/")
-  local root
-
-  local current = dir
-  while current do
-    if has_build_marker(current) then
-      root = current
-    end
-    if current == stop then
-      break
-    end
-    local parent = vim.fs.dirname(current)
-    if parent == current then
-      break
-    end
-    current = parent
-  end
-
-  return root or git or dir
+  local context = project_context.find(dir)
+  return context and context.root or vim.fs.root(dir, ".git") or dir
 end
 
 local function project_root(file)
   return root_for_dir(vim.fs.dirname(file))
-end
-
-local function module_dir(root, file)
-  local dir = vim.fs.dirname(file)
-  local module = vim.fs.root(dir, { "pom.xml", "build.gradle", "build.gradle.kts" })
-  if module and under(root, module) then
-    return module
-  end
-
-  -- Subprojects without their own build file still conventionally keep tests
-  -- under <module>/src.
-  local src_root = dir:match("^(.*)/src/")
-  if src_root and under(root, src_root) then
-    return src_root
-  end
-
-  return root
-end
-
-local function is_gradle(root)
-  return vim.uv.fs_stat(vim.fs.joinpath(root, "settings.gradle")) ~= nil
-    or vim.uv.fs_stat(vim.fs.joinpath(root, "settings.gradle.kts")) ~= nil
-    or vim.uv.fs_stat(vim.fs.joinpath(root, "build.gradle")) ~= nil
-    or vim.uv.fs_stat(vim.fs.joinpath(root, "build.gradle.kts")) ~= nil
-end
-
-local function wrapper(root, name, fallback)
-  local path = vim.fs.joinpath(root, name)
-  return vim.fn.executable(path) == 1 and path or fallback
 end
 
 local function read_text(path)
@@ -154,7 +100,7 @@ local function gradle_init_script()
   local lines = {
     "allprojects {",
     "  tasks.withType(org.gradle.api.tasks.testing.Test).configureEach {",
-    "    ['cucumber.features', 'cucumber.filter.tags', 'cucumber.glue'].each { key ->",
+    "    ['cucumber.features', 'cucumber.filter.tags', 'cucumber.glue', 'cucumber.plugin'].each { key ->",
     "      def value = System.getProperty(key)",
     "      if (value != null) {",
     "        systemProperty key, value",
@@ -177,7 +123,32 @@ local function feature_arg(file, line)
   return line and (arg .. ":" .. line) or arg
 end
 
-local function build_command(root, module, file, line)
+local function report_plugins(root, module, report_path)
+  local plugins = ""
+  for _, dir in ipairs({ root, module }) do
+    for _, suffix in ipairs({ "/cucumber.properties", "/src/test/resources/cucumber.properties" }) do
+      local text = read_text(dir .. suffix)
+      local value = text and ("\n" .. text):match("\n%s*cucumber%.plugin%s*[=:]%s*([^\n]+)")
+      if value then
+        plugins = value
+      end
+      plugins = vim.env.CUCUMBER_PLUGIN or plugins
+    end
+  end
+  local extra = vim.g.cucumber_plugins
+  if type(extra) == "table" then
+    extra = table.concat(extra, ",")
+  end
+  return table.concat(
+    vim.tbl_filter(function(value)
+      return value ~= ""
+    end, { plugins, type(extra) == "string" and extra or "", "json:" .. report_path }),
+    ","
+  )
+end
+
+local function build_command(context, file, line, report_path)
+  local root, module = context.root, context.module
   local test_runner = cucumber_runner(root, module)
   local feature = feature_arg(file, line)
   if not test_runner then
@@ -187,24 +158,30 @@ local function build_command(root, module, file, line)
     )
   end
 
-  if is_gradle(root) then
-    local cmd = { wrapper(root, "gradlew", "gradle"), "--console=plain" }
-    if module ~= root then
-      vim.list_extend(cmd, { "-p", module })
+  local report = report_path and ("-Dcucumber.plugin=" .. report_plugins(root, module, report_path))
+  if context.tool == "gradle" then
+    local cmd = { context.cmd, "--console=plain" }
+    local relative = vim.fs.relpath(root, module)
+    local prefix = relative and relative ~= "." and (":" .. relative:gsub("/", ":")) or ""
+    vim.list_extend(cmd, { "-I", gradle_init_script(), prefix .. ":test", "-Dcucumber.features=" .. feature })
+    if report then
+      cmd[#cmd + 1] = report
     end
-    vim.list_extend(cmd, { "-I", gradle_init_script(), "test", "-Dcucumber.features=" .. feature })
     if test_runner then
       vim.list_extend(cmd, { "--tests", test_runner })
     end
     return cmd
   end
 
-  local cmd = { wrapper(root, "mvnw", "mvn"), "-B" }
+  local cmd = { context.cmd, "-B" }
   local rel_module = vim.fs.relpath(root, module)
   if rel_module and rel_module ~= "." then
     vim.list_extend(cmd, { "-pl", rel_module })
   end
   vim.list_extend(cmd, { "test", "-Dcucumber.features=" .. feature })
+  if report then
+    cmd[#cmd + 1] = report
+  end
   if test_runner then
     vim.list_extend(cmd, { "-Dtest=" .. test_runner })
   end
@@ -226,26 +203,26 @@ function M.has_build_marker(dir)
 end
 
 function M.report_dirs(file)
-  local root = project_root(file)
-  if not root or not has_build_marker(root) then
+  local context = project_context.find(file)
+  if not context then
     return {}
   end
 
-  local module = module_dir(root, file)
-  if is_gradle(root) then
+  local module = context.module
+  if context.tool == "gradle" then
     return { vim.fs.joinpath(module, "build", "test-results", "test") }
   end
   return { vim.fs.joinpath(module, "target", "surefire-reports") }
 end
 
-function M.task_spec(file, line)
-  local root = project_root(file)
-  if not root or not has_build_marker(root) then
+function M.task_spec(file, line, report_path)
+  local context = project_context.find(file)
+  if not context then
     return nil
   end
 
-  local module = module_dir(root, file)
-  local cmd = build_command(root, module, file, line)
+  local root = context.root
+  local cmd = build_command(context, file, line, report_path)
   if not cmd then
     return nil
   end
@@ -255,6 +232,8 @@ function M.task_spec(file, line)
     name = "Cucumber: " .. rel .. (line and (":" .. line) or ""),
     cmd = cmd,
     cwd = root,
+    env = require("java.project").task_env(root),
+    context = context,
   }
 end
 

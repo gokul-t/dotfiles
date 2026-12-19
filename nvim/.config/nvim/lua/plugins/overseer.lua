@@ -1,84 +1,20 @@
 return {
   {
     "stevearc/overseer.nvim",
-    cmd = {
-      "OverseerOpen",
-      "OverseerClose",
-      "OverseerToggle",
-      "OverseerRun",
-      "OverseerTaskAction",
-      "OverseerQuickAction",
-    },
     opts = {
       dap = true,
-      task_list = {
-        keymaps = {
-          ["<C-j>"] = false,
-          ["<C-k>"] = false,
-        },
-      },
-      form = {
-        win_opts = {
-          winblend = 0,
-        },
-      },
-      task_win = {
-        win_opts = {
-          winblend = 0,
-        },
-      },
     },
-    -- stylua: ignore
     keys = {
-      { "<leader>ow", "<cmd>OverseerToggle<cr>",      desc = "Task list" },
-      { "<leader>oo", "<cmd>OverseerRun<cr>",         desc = "Run task" },
-      { "<leader>ot", "<cmd>OverseerTaskAction<cr>",  desc = "Task action" }
+      { "<leader>ow", "<cmd>OverseerToggle<cr>", desc = "Task list" },
     },
-  },
-  {
-    "catppuccin/nvim",
-    optional = true,
-    opts = {
-      integrations = { overseer = true },
-    },
-  },
-  {
-    "folke/which-key.nvim",
-    optional = true,
-    opts = {
-      spec = {
-        { "<leader>o", group = "overseer" },
-      },
-    },
-  },
-  {
-    "folke/edgy.nvim",
-    optional = true,
-    opts = function(_, opts)
-      opts.right = opts.right or {}
-      table.insert(opts.right, {
-        title = "Overseer",
-        ft = "OverseerList",
-        open = function()
-          require("overseer").open()
-        end,
-      })
-    end,
-  },
-  {
-    "nvim-neotest/neotest",
-    optional = true,
-    opts = function(_, opts)
-      opts = opts or {}
-      opts.consumers = opts.consumers or {}
-      opts.consumers.overseer = require("neotest.consumers.overseer")
-    end,
-  },
-  {
-    "mfussenegger/nvim-dap",
-    optional = true,
-    opts = function()
-      require("overseer").enable_dap()
+    config = function(_, opts)
+      local overseer = require("overseer")
+      overseer.setup(opts)
+      for _, module in ipairs({ "npm", "cargo", "make" }) do
+        overseer.add_template_hook({ module = "^" .. module .. "$" }, function(task, util)
+          util.add_component(task, { "open_output", on_start = "always", direction = "dock" })
+        end)
+      end
     end,
   },
 }

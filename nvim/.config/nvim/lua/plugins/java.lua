@@ -10,8 +10,6 @@ local function executable(path)
   return path ~= nil and path ~= "" and vim.fn.executable(path) == 1
 end
 
-local jdks = java_project.jdk_homes()
-
 -- eclipse.jdt.ls bundles require Java 21/25. Rank every candidate: prefer exactly
 -- 25, then a newer JDK, then exactly 21, then a newer JDK below 25. The project's
 -- own JDK is independent and still reaches jdtls through the runtimes setting.
@@ -41,8 +39,6 @@ local function jdtls_jdk(homes)
   return best
 end
 
-local launcher = jdtls_jdk(jdks)
-
 local function java_runtimes(homes, preferred)
   local runtimes, seen = {}, {}
   for _, jdk in ipairs(homes) do
@@ -61,6 +57,7 @@ local function java_runtimes(homes, preferred)
   end)
 
   local default
+  local launcher = jdtls_jdk(homes)
   local default_home = preferred and preferred.home or launcher and launcher.home
   if default_home then
     for _, runtime in ipairs(runtimes) do
@@ -141,18 +138,21 @@ return {
 
   {
     "mfussenegger/nvim-jdtls",
+    init = function()
+      vim.api.nvim_create_user_command("JavaJdkRefresh", function()
+        java_project.refresh()
+        vim.notify("Java JDK discovery refreshed; new attachments and tasks will use the updated selection")
+      end, { desc = "Refresh cached installed and project JDK discovery", force = true })
+    end,
     opts = function(_, opts)
       -- Tests are handled by Neotest (neotest-java + cucumber adapter). Disable
       -- LazyVim's JDTLS DAP test integration so its buffer-local <leader>tt/tr
       -- mappings do not shadow Neotest's global mappings.
       opts.test = false
 
+      local jdks = java_project.jdk_homes()
       local cmd = opts.cmd or {}
-
-      if launcher and not has_arg(cmd, "--java-executable") then
-        table.insert(cmd, 2, launcher.home .. "/bin/java")
-        table.insert(cmd, 2, "--java-executable")
-      end
+      local select_launcher = not has_arg(cmd, "--java-executable")
 
       -- LazyVim adds a lombok agent unconditionally. Drop it when the jar is
       -- missing so jdtls can still start, then add whichever jar Mason has.
@@ -177,14 +177,6 @@ return {
         end
         local name = vim.fs.basename(root_dir):gsub("[^%w_.-]", "_")
         return ("%s-%s"):format(name, vim.fn.sha256(root_dir):sub(1, 8))
-      end
-
-      opts.jdtls_config_dir = function(project_name)
-        return vim.fn.stdpath("cache") .. "/jdtls/" .. project_name .. "/config"
-      end
-
-      opts.jdtls_workspace_dir = function(project_name)
-        return vim.fn.stdpath("cache") .. "/jdtls/" .. project_name .. "/workspace"
       end
 
       opts.root_dir = function(path)
@@ -225,15 +217,6 @@ return {
       })
 
       opts.jdtls = opts.jdtls or {}
-      opts.jdtls.init_options = vim.tbl_deep_extend("force", opts.jdtls.init_options or {}, {
-        extendedClientCapabilities = require("jdtls.capabilities"),
-      })
-
-      local ok, blink = pcall(require, "blink.cmp")
-      if ok then
-        opts.jdtls.capabilities = blink.get_lsp_capabilities()
-      end
-
       -- LazyVim scans for main classes on LspAttach, before Maven/Gradle import
       -- has finished, so jdtls sometimes reports a missing classpath provider and
       -- no launch configurations are registered. Rescan on ServiceReady instead.
@@ -264,9 +247,10 @@ return {
               -- ("Source missing, cannot jump to frame"); hand java-debug the
               -- module source roots so attach can still resolve sources.
               if config.request == "attach" and not config.sourcePaths then
-                local root = vim.fs.root(0, { "settings.gradle", "settings.gradle.kts", "pom.xml", ".git" })
+                local root = config.cwd or attached_root(vim.api.nvim_buf_get_name(0))
                 if root then
-                  config.sourcePaths = vim.fn.glob(root .. "/*/src/*/java", false, true)
+                  config.sourcePaths = vim.fn.glob(root .. "/src/*/java", false, true)
+                  vim.list_extend(config.sourcePaths, vim.fn.glob(root .. "/*/src/*/java", false, true))
                 end
               end
               original(function(adapter)
@@ -322,29 +306,17 @@ return {
         end
       end
 
-      opts.on_attach = function(args)
-        local jdtls = require("jdtls")
-        local function map(mode, lhs, rhs, desc)
-          vim.keymap.set(mode, lhs, rhs, { buffer = args.buf, desc = desc })
-        end
-
-        map("n", "<leader>co", jdtls.organize_imports, "Organize imports")
-        map("n", "<leader>cxv", jdtls.extract_variable_all, "Extract variable")
-        map("n", "<leader>cxc", jdtls.extract_constant, "Extract constant")
-        map("n", "<leader>cgs", jdtls.super_implementation, "Goto super implementation")
-        map("n", "<leader>cgS", require("jdtls.tests").goto_subjects, "Goto test subjects")
-
-        map("x", "<leader>cxv", "<ESC><CMD>lua require('jdtls').extract_variable_all(true)<CR>", "Extract variable")
-        map("x", "<leader>cxc", "<ESC><CMD>lua require('jdtls').extract_constant(true)<CR>", "Extract constant")
-        map("x", "<leader>cxm", "<ESC><CMD>lua require('jdtls').extract_method(true)<CR>", "Extract method")
-      end
-
       -- LazyVim calls this per attach with the detected root_dir, so each project
       -- gets the JDK mise selects for it as its runtime, not the editor's cwd one.
       local jdtls_overrides = opts.jdtls
       opts.jdtls = function(config)
         config = vim.tbl_deep_extend("force", config, jdtls_overrides)
         local homes, project = java_project.jdk_homes(config.root_dir)
+        local launcher = select_launcher and not has_arg(config.cmd, "--java-executable") and jdtls_jdk(homes)
+        if launcher then
+          table.insert(config.cmd, 2, launcher.home .. "/bin/java")
+          table.insert(config.cmd, 2, "--java-executable")
+        end
         config.settings = vim.deepcopy(config.settings or {})
         config.settings.java = config.settings.java or {}
         config.settings.java.configuration = config.settings.java.configuration or {}

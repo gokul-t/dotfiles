@@ -4,7 +4,7 @@ local java_task = require("java.overseer_task")
 return {
   name = "user.java_maven_task",
   generator = function(opts)
-    if vim.bo.filetype ~= "java" then
+    if opts.filetype ~= "java" then
       return {}
     end
     local context = java_project.maven_context(opts.dir)

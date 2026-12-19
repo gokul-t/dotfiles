@@ -1,4 +1,11 @@
 local M = {}
+local project_context = require("project.context")
+local inventory, inventory_env
+local selections = {}
+
+function M.refresh()
+  inventory, inventory_env, selections = nil, nil, {}
+end
 
 M.root_markers = {
   "mvnw",
@@ -35,19 +42,44 @@ local function mise_java_home(root)
   if not root or vim.fn.executable("mise") ~= 1 then
     return nil
   end
+  root = vim.fs.abspath(root)
+  local signature = { vim.env.MISE_ENV or "", vim.env.PATH or "", vim.env.MISE_CONFIG_FILE or "" }
+  local dirs = { root, vim.fn.expand("~/.config/mise"), vim.fn.expand("~") }
+  for parent in vim.fs.parents(root) do
+    dirs[#dirs + 1] = parent
+  end
+  for _, dir in ipairs(dirs) do
+    for _, name in ipairs({
+      "mise.toml",
+      ".mise.toml",
+      "mise.local.toml",
+      ".mise.local.toml",
+      ".tool-versions",
+      "config.toml",
+    }) do
+      local stat = vim.uv.fs_stat(vim.fs.joinpath(dir, name))
+      signature[#signature + 1] = stat and ("%s:%s:%s"):format(stat.mtime.sec, stat.mtime.nsec, stat.size) or "-"
+    end
+  end
+  if vim.env.MISE_CONFIG_FILE then
+    local stat = vim.uv.fs_stat(vim.env.MISE_CONFIG_FILE)
+    signature[#signature + 1] = stat and vim.inspect(stat.mtime) .. stat.size or "-"
+  end
+  signature = table.concat(signature, "|")
+  local cached = selections[root]
+  if cached and cached.signature == signature then
+    return cached.home
+  end
   local ok, result = pcall(function()
     return vim.system({ "mise", "where", "java" }, { cwd = root, text = true }):wait(3000)
   end)
-  if not ok or result.code ~= 0 then
-    return nil
-  end
-  local home = vim.trim(vim.split(result.stdout or "", "\n")[1] or "")
-  return home ~= "" and home or nil
+  local home = ok and result.code == 0 and vim.trim(vim.split(result.stdout or "", "\n")[1] or "") or ""
+  selections[root] = { signature = signature, home = home ~= "" and home or nil }
+  return selections[root].home
 end
 
-function M.jdk_homes(root)
+local function discover_homes()
   local homes, seen = {}, {}
-  local project
 
   local function add(path)
     if not path or not executable(path .. "/bin/java") then
@@ -63,7 +95,6 @@ function M.jdk_homes(root)
     return jdk
   end
 
-  project = add(mise_java_home(root))
   add(vim.env.JAVA_HOME)
   for _, pattern in ipairs({
     "~/.local/share/mise/installs/java/*",
@@ -83,6 +114,28 @@ function M.jdk_homes(root)
     end
   end
 
+  return homes
+end
+
+function M.jdk_homes(root)
+  local env = (vim.env.JAVA_HOME or "") .. "|" .. (vim.env.PATH or "")
+  if not inventory or inventory_env ~= env then
+    inventory, inventory_env = discover_homes(), env
+  end
+  local homes = vim.list_extend({}, inventory)
+  local home = mise_java_home(root)
+  local project
+  if home and executable(home .. "/bin/java") then
+    home = vim.uv.fs_realpath(home) or home
+    for index, jdk in ipairs(homes) do
+      if jdk.home == home then
+        project = table.remove(homes, index)
+        break
+      end
+    end
+    project = project or { home = home, major = release_major(home) }
+    table.insert(homes, 1, project)
+  end
   return homes, project
 end
 
@@ -134,14 +187,6 @@ local function has(dir, name)
   return vim.uv.fs_stat(vim.fs.joinpath(dir, name)) ~= nil
 end
 
-local function has_gradle_build(dir)
-  return has(dir, "build.gradle") or has(dir, "build.gradle.kts")
-end
-
-local function has_gradle_settings(dir)
-  return has(dir, "settings.gradle") or has(dir, "settings.gradle.kts")
-end
-
 local function application_plugin(dir)
   for _, name in ipairs({ "build.gradle", "build.gradle.kts" }) do
     local path = vim.fs.joinpath(dir, name)
@@ -149,7 +194,8 @@ local function application_plugin(dir)
       local ok, lines = pcall(vim.fn.readfile, path)
       if ok then
         local text = table.concat(lines, "\n")
-        if text:match("id%s+['\"]application['\"]")
+        if
+          text:match("id%s+['\"]application['\"]")
           or text:match("id%s*%(%s*['\"]application['\"]%s*%)")
           or text:match("apply%s+plugin%s*:%s*['\"]application['\"]")
         then
@@ -173,173 +219,109 @@ local function has_spring_boot(dir)
   return false
 end
 
-local function directories(path)
-  local current = vim.fn.isdirectory(path) == 1 and path or vim.fs.dirname(path)
-  local result = {}
-  while current and current ~= "" do
-    result[#result + 1] = current
-    if has(current, ".git") then
-      break
-    end
-    local parent = vim.fs.dirname(current)
-    if parent == current then
-      break
-    end
-    current = parent
-  end
-  return result
-end
-
-local function has_maven_modules(dir)
-  if not has(dir, "pom.xml") then
-    return false
-  end
-  local path = vim.fs.joinpath(dir, "pom.xml")
-  local ok, lines = pcall(vim.fn.readfile, path)
-  if not ok then
-    return false
-  end
-  local pom = table.concat(lines, "\n")
-  return pom:match("<modules%s*>") ~= nil and pom:match("</modules%s*>") ~= nil
-end
-
 function M.root(path)
-  local fallback
-  for _, dir in ipairs(directories(path)) do
-    if has_gradle_settings(dir) or has_maven_modules(dir) then
-      return dir
-    end
-    if not fallback then
-      for _, marker in ipairs(M.root_markers) do
-        if has(dir, marker) then
-          fallback = dir
-          break
-        end
-      end
-    end
+  local context = project_context.find(path)
+  if context then
+    return context.root
   end
-  return fallback
+  local dirs = project_context.directories(path)
+  local root = dirs[1] and vim.fs.root(dirs[1], { M.root_markers })
+  return root and vim.tbl_contains(dirs, root) and root or nil
 end
 
 local function build_contexts(path)
-  if not path or path == "" then
+  local context = project_context.find(path)
+  if not context then
     return nil, nil
   end
 
-  local dirs = directories(path)
-  local gradle_module, gradle_root, gradle_wrapper
-  local maven_module, maven_root, maven_wrapper
-  for _, dir in ipairs(dirs) do
-    if not gradle_module and has_gradle_build(dir) then
-      gradle_module = dir
-    end
-    if not gradle_root and has_gradle_settings(dir) then
-      gradle_root = dir
-    end
-    if not gradle_wrapper and has(dir, "gradlew") then
-      gradle_wrapper = dir
-    end
-    if not maven_module and has(dir, "pom.xml") then
-      maven_module = dir
-    end
-    if has(dir, "pom.xml") then
-      maven_root = dir
-    end
-    if not maven_wrapper and has(dir, "mvnw") then
-      maven_wrapper = dir
-    end
-  end
-
+  local root, module = context.root, context.module
   local gradle
-  if gradle_module then
-    local root = gradle_root or gradle_wrapper or gradle_module
-    local module = gradle_module
+  if context.tool == "gradle" then
     local relative = vim.fs.relpath(root, module)
     local prefix = relative and relative ~= "." and (":" .. relative:gsub("/", ":")) or ""
     local has_application = application_plugin(module)
-    local spring_boot = has_spring_boot(module) or (gradle_root and has_spring_boot(gradle_root))
-    local wrapper = vim.fs.joinpath(gradle_wrapper or root, "gradlew")
+    local spring_boot = has_spring_boot(module) or has_spring_boot(root)
     local actions = {}
     if spring_boot then
       actions[#actions + 1] = {
         label = "bootRun",
-        task = prefix .. ":bootRun",
+        task = { prefix .. ":bootRun" },
         desc = "Run the Spring Boot application",
       }
     elseif has_application then
       actions[#actions + 1] = {
         label = "run",
-        task = prefix .. ":run",
+        task = { prefix .. ":run" },
         desc = "Run the application",
       }
     end
     actions[#actions + 1] = {
       label = "test",
-      task = prefix .. ":test",
+      task = { prefix .. ":test" },
       desc = "Run Gradle tests",
     }
     actions[#actions + 1] = {
       label = "build",
-      task = prefix .. ":build",
+      task = { prefix .. ":build" },
       desc = "Build and check the project",
     }
     actions[#actions + 1] = {
       label = "clean",
-      task = prefix .. ":clean",
+      task = { prefix .. ":clean" },
       desc = "Clean Gradle build outputs",
     }
     gradle = {
       name = "Gradle",
       root = root,
       module = module,
-      cmd = vim.fn.executable(wrapper) == 1 and wrapper or "gradle",
-      default_task = prefix .. (spring_boot and ":bootRun" or has_application and ":run" or ":test"),
+      cmd = context.cmd,
       spring_boot = spring_boot,
       actions = actions,
     }
   end
 
   local maven
-  if maven_module then
-    local root = maven_root or maven_wrapper or maven_module
-    local wrapper = vim.fs.joinpath(maven_wrapper or root, "mvnw")
-    local relative = vim.fs.relpath(root, maven_module)
-    local module_prefix = relative and relative ~= "." and ("-pl " .. relative .. " -am ") or ""
-    local spring_boot = has_spring_boot(maven_module) or (maven_root and has_spring_boot(maven_root))
+  if context.tool == "maven" then
+    local relative = vim.fs.relpath(root, module)
+    local module_prefix = relative and relative ~= "." and { "-pl", relative, "-am" } or {}
+    local function task(goal)
+      return vim.list_extend(vim.deepcopy(module_prefix), { goal })
+    end
+    local spring_boot = has_spring_boot(module) or has_spring_boot(root)
     local actions = {}
     if spring_boot then
       actions[#actions + 1] = {
         label = "spring-boot:run",
-        task = module_prefix .. "spring-boot:run",
+        task = task("spring-boot:run"),
         desc = "Run the Spring Boot application",
       }
     end
     actions[#actions + 1] = {
       label = "test",
-      task = module_prefix .. "test",
+      task = task("test"),
       desc = "Run Maven tests",
     }
     actions[#actions + 1] = {
       label = "package",
-      task = module_prefix .. "package",
+      task = task("package"),
       desc = "Build the project package",
     }
     actions[#actions + 1] = {
       label = "verify",
-      task = module_prefix .. "verify",
+      task = task("verify"),
       desc = "Run Maven verification",
     }
     actions[#actions + 1] = {
       label = "clean",
-      task = module_prefix .. "clean",
+      task = task("clean"),
       desc = "Clean Maven build outputs",
     }
     maven = {
       name = "Maven",
       root = root,
-      module = maven_module,
-      cmd = vim.fn.executable(wrapper) == 1 and wrapper or "mvn",
-      default_task = module_prefix .. (spring_boot and "spring-boot:run" or "test"),
+      module = module,
+      cmd = context.cmd,
       spring_boot = spring_boot,
       actions = actions,
     }

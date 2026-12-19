@@ -2,12 +2,23 @@
 --
 -- Discovery works on Gherkin features/scenarios. Running reuses the shared
 -- Maven/Gradle command builder in cucumber.runner, and results are read from
--- the fresh JUnit XML reports written by Surefire or Gradle.
+-- isolated Cucumber JSON reports, with a conservative JUnit XML fallback.
 local lib = require("neotest.lib")
 local xml = require("neotest.lib.xml")
 local runner = require("cucumber.runner")
+local report = require("cucumber.report")
 
 local M = { name = "neotest-cucumber" }
+local output_files = {}
+
+vim.api.nvim_create_autocmd("VimLeavePre", {
+  group = vim.api.nvim_create_augroup("UserCucumberOutput", { clear = true }),
+  callback = function()
+    for path in pairs(output_files) do
+      vim.uv.fs_unlink(path)
+    end
+  end,
+})
 
 local ignored_dirs = {
   [".git"] = true,
@@ -23,6 +34,12 @@ local ignored_dirs = {
 
 local function trim(value)
   return vim.trim(value or "")
+end
+
+local function main_thread()
+  if vim.in_fast_event() then
+    require("nio").scheduler()
+  end
 end
 
 local function parse_feature(path)
@@ -42,58 +59,66 @@ local function parse_feature(path)
   local in_examples = false
   local examples_header = false
   local example_number = 0
+  local docstring
 
   for index, line in ipairs(lines) do
-    local row = index - 1
-    local feature = line:match("^%s*Feature:%s*(.-)%s*$")
-    local rule = line:match("^%s*Rule:%s*(.-)%s*$")
-    local outline = line:match("^%s*Scenario%s+Outline:%s*(.-)%s*$")
-      or line:match("^%s*Scenario%s+Template:%s*(.-)%s*$")
-    local scenario = line:match("^%s*Scenario:%s*(.-)%s*$")
-      or line:match("^%s*Example:%s*(.-)%s*$")
-    local examples = line:match("^%s*Examples:%s*(.-)%s*$")
-      or line:match("^%s*Scenarios:%s*(.-)%s*$")
+    local delimiter = line:match('^%s*(""")') or line:match("^%s*(```)")
+    if docstring then
+      if line:match("^%s*(.-)%s*$") == docstring then
+        docstring = nil
+      end
+    elseif delimiter then
+      docstring = delimiter
+    else
+      local row = index - 1
+      local feature = line:match("^%s*Feature:%s*(.-)%s*$")
+      local rule = line:match("^%s*Rule:%s*(.-)%s*$")
+      local outline = line:match("^%s*Scenario%s+Outline:%s*(.-)%s*$")
+        or line:match("^%s*Scenario%s+Template:%s*(.-)%s*$")
+      local scenario = line:match("^%s*Scenario:%s*(.-)%s*$") or line:match("^%s*Example:%s*(.-)%s*$")
+      local examples = line:match("^%s*Examples:%s*(.-)%s*$") or line:match("^%s*Scenarios:%s*(.-)%s*$")
 
-    local kind, name, label
-    if feature then
-      kind, name, label = "feature", feature, "Feature"
-    elseif rule then
-      kind, name, label = "rule", rule, "Rule"
-    elseif outline then
-      kind, name, label = "outline", outline, "Scenario"
-    elseif scenario then
-      kind, name, label = "scenario", scenario, "Scenario"
-    end
+      local kind, name, label
+      if feature then
+        kind, name, label = "feature", feature, "Feature"
+      elseif rule then
+        kind, name, label = "rule", rule, "Rule"
+      elseif outline then
+        kind, name, label = "outline", outline, "Scenario"
+      elseif scenario then
+        kind, name, label = "scenario", scenario, "Scenario"
+      end
 
-    if kind then
-      markers[#markers + 1] = {
-        kind = kind,
-        name = trim(name) ~= "" and trim(name) or label,
-        start_row = row,
-        examples = {},
-      }
-      current_outline = kind == "outline" and markers[#markers] or nil
-      in_examples = false
-      examples_header = false
-      example_number = 0
-    elseif current_outline then
-      if examples then
-        in_examples = true
-        examples_header = false
-      elseif in_examples and line:match("^%s*|") then
-        -- The first row after Examples: is the header; every following row
-        -- is one generated test case, numbered like Cucumber's JUnit XML.
-        if examples_header then
-          example_number = example_number + 1
-          current_outline.examples[#current_outline.examples + 1] = {
-            row = row,
-            number = example_number,
-          }
-        else
-          examples_header = true
-        end
-      elseif not line:match("^%s*#") then
+      if kind then
+        markers[#markers + 1] = {
+          kind = kind,
+          name = trim(name) ~= "" and trim(name) or label,
+          start_row = row,
+          examples = {},
+        }
+        current_outline = kind == "outline" and markers[#markers] or nil
         in_examples = false
+        examples_header = false
+        example_number = 0
+      elseif current_outline then
+        if examples then
+          in_examples = true
+          examples_header = false
+        elseif in_examples and line:match("^%s*|") then
+          -- The first row after Examples: is the header; every following row
+          -- is one generated test case, numbered like Cucumber's JUnit XML.
+          if examples_header then
+            example_number = example_number + 1
+            current_outline.examples[#current_outline.examples + 1] = {
+              row = row,
+              number = example_number,
+            }
+          else
+            examples_header = true
+          end
+        elseif not (line:match("^%s*$") or line:match("^%s*[#@]")) then
+          in_examples = false
+        end
       end
     end
   end
@@ -117,8 +142,7 @@ local function parse_feature(path)
     -- examples can appear as individual, runnable tests beneath it.
     local has_examples = marker.kind == "outline" and #marker.examples > 0
     positions[#positions + 1] = {
-      type = (marker.kind == "feature" or marker.kind == "rule" or has_examples) and "namespace"
-        or "test",
+      type = (marker.kind == "feature" or marker.kind == "rule" or has_examples) and "namespace" or "test",
       name = marker.name,
       path = path,
       range = { marker.start_row, 0, math.max(end_row, marker.start_row), 0 },
@@ -177,9 +201,7 @@ local function report_changed(old, new)
   if not old then
     return true
   end
-  return old.mtime_sec ~= new.mtime_sec
-    or old.mtime_nsec ~= new.mtime_nsec
-    or old.size ~= new.size
+  return old.mtime_sec ~= new.mtime_sec or old.mtime_nsec ~= new.mtime_nsec or old.size ~= new.size
 end
 
 local function element_text(element)
@@ -236,15 +258,7 @@ local function collect_testcases(node, output)
         end
       end
     elseif key ~= "_attr" and type(child) == "table" then
-      if child._attr then
-        collect_testcases(child, output)
-      else
-        for _, value in ipairs(child) do
-          if type(value) == "table" then
-            collect_testcases(value, output)
-          end
-        end
-      end
+      collect_testcases(child, output)
     end
   end
 end
@@ -299,14 +313,19 @@ local function testcase_output(testcase)
 end
 
 local function write_output(text)
-  local path = os.tmpname()
-  local file = assert(io.open(path, "w"))
-  file:write(text)
-  file:close()
+  local fd, path = assert(vim.uv.fs_mkstemp(vim.fs.joinpath(vim.uv.os_tmpdir(), "nvim-cucumber-XXXXXX")))
+  local ok, err = vim.uv.fs_write(fd, text)
+  vim.uv.fs_close(fd)
+  if not ok then
+    vim.uv.fs_unlink(path)
+    error(err)
+  end
+  output_files[path] = true
   return path
 end
 
 function M.root(dir)
+  main_thread()
   local root = runner.project_root_dir(dir)
   if root and runner.has_build_marker(root) then
     return root
@@ -322,15 +341,18 @@ function M.is_test_file(file_path)
   if not vim.endswith(file_path, ".feature") then
     return false
   end
+  main_thread()
   local root = runner.project_root(file_path)
   return root ~= nil and runner.has_build_marker(root)
 end
 
 function M.discover_positions(path)
+  main_thread()
   return parse_feature(path)
 end
 
 function M.build_spec(args)
+  main_thread()
   local position = args.tree:data()
   if position.type == "dir" or not vim.endswith(position.path, ".feature") then
     return nil
@@ -343,16 +365,22 @@ function M.build_spec(args)
   if position.type ~= "file" and position.range then
     line = position.range[1] + 1
   end
-  local spec = runner.task_spec(file, line)
+  local report_path = vim.fn.tempname() .. ".json"
+  local spec = runner.task_spec(file, line, report_path)
   if not spec then
     error("Cucumber: could not build a task for " .. file)
   end
+  vim.list_extend(spec.cmd, args.extra_args or {})
 
   local report_dirs = runner.report_dirs(file)
   return {
     command = spec.cmd,
     cwd = spec.cwd,
+    env = spec.env,
     context = {
+      root = spec.context.root,
+      module = spec.context.module,
+      report_path = report_path,
       report_dirs = report_dirs,
       snapshot = report_files(report_dirs),
     },
@@ -361,6 +389,13 @@ end
 
 function M.results(spec, result, tree)
   local context = spec.context or {}
+  local read_ok, records, report_error = pcall(report.read, context.report_path, context)
+  if not read_ok then
+    records, report_error = nil, "Could not read Cucumber report: " .. tostring(records)
+  end
+  if context.report_path then
+    vim.uv.fs_unlink(context.report_path)
+  end
   local current = report_files(context.report_dirs)
   local fresh = {}
   for path, stat in pairs(current) do
@@ -371,16 +406,21 @@ function M.results(spec, result, tree)
   table.sort(fresh)
 
   local positions_by_name = {}
+  local matched = false
   for _, position in tree:iter() do
     if position.type == "test" then
       local name = trim(position.name)
       positions_by_name[name] = positions_by_name[name] or {}
       table.insert(positions_by_name[name], position)
+      matched = matched or records and records[report.key(position.path, position.range[1] + 1)] ~= nil
     end
+  end
+  if records and next(records) and not matched then
+    report_error = "Cucumber report does not match the selected tests"
   end
 
   local grouped = {}
-  for _, path in ipairs(fresh) do
+  for _, path in ipairs(records and {} or fresh) do
     local ok, content = pcall(lib.files.read, path)
     if ok then
       local parsed_ok, parsed = pcall(xml.parse, content)
@@ -395,12 +435,13 @@ function M.results(spec, result, tree)
             -- name; strip the "<name> #1" suffix so they still map.
             name = reported_name:gsub("%s+#%d+[%d%.]*$", "")
           end
-          if positions_by_name[name] then
+          if positions_by_name[name] and #positions_by_name[name] == 1 then
             local entry = grouped[name]
             if not entry then
-              entry = { status = "passed", parts = {} }
+              entry = { status = "passed", parts = {}, count = 0 }
               grouped[name] = entry
             end
+            entry.count = entry.count + 1
             local status = testcase_status(testcase)
             if status == "failed" then
               entry.status = "failed"
@@ -419,19 +460,55 @@ function M.results(spec, result, tree)
 
   local results = {}
   for name, entry in pairs(grouped) do
-    local text = table.concat(entry.parts, "\n\n")
-    if text == "" then
-      text = "(no output)"
-    end
-    local output_path = write_output(text)
-    for _, position in ipairs(positions_by_name[name]) do
-      results[position.id] = {
-        status = entry.status,
-        output = output_path,
-      }
+    if entry.count == 1 then
+      local text = table.concat(entry.parts, "\n\n")
+      if text == "" then
+        text = "(no output)"
+      end
+      local output_path = write_output(text)
+      for _, position in ipairs(positions_by_name[name]) do
+        results[position.id] = {
+          status = entry.status,
+          output = output_path,
+        }
+      end
     end
   end
 
+  for _, position in tree:iter() do
+    if position.type == "test" then
+      local entry = records and records[report.key(position.path, position.range[1] + 1)]
+      if entry then
+        results[position.id] = {
+          status = entry.status,
+          output = write_output(entry.text .. "\n\nFull process output: " .. result.output),
+          short = entry.status == "failed" and entry.text or nil,
+          errors = entry.status == "failed" and { { message = entry.text, line = position.range[1] } } or nil,
+        }
+      elseif not results[position.id] then
+        local filtered = records and not report_error and result.code == 0
+        local message = filtered and "Not executed (filtered by Cucumber)"
+          or report_error
+          or "No matching Cucumber result"
+        results[position.id] = {
+          status = filtered and "skipped" or "failed",
+          output = result.output,
+          short = message,
+          errors = not filtered and { { message = message } } or nil,
+        }
+      end
+    end
+  end
+  if result.code ~= 0 or report_error and records then
+    local root = tree:data()
+    if root.type ~= "test" then
+      results[root.id] = {
+        status = "failed",
+        output = result.output,
+        short = report_error or ("Cucumber exited with code " .. tostring(result.code)),
+      }
+    end
+  end
   return results
 end
 

@@ -4,7 +4,7 @@ local java_task = require("java.overseer_task")
 return {
   name = "user.java_gradle_task",
   generator = function(opts)
-    if vim.bo.filetype ~= "java" then
+    if opts.filetype ~= "java" then
       return {}
     end
     local context = java_project.gradle_context(opts.dir)
