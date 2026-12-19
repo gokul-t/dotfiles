@@ -38,20 +38,29 @@ local function parse_feature(path)
   }
 
   local markers = {}
+  local current_outline
+  local in_examples = false
+  local examples_header = false
+  local example_number = 0
+
   for index, line in ipairs(lines) do
     local row = index - 1
     local feature = line:match("^%s*Feature:%s*(.-)%s*$")
     local rule = line:match("^%s*Rule:%s*(.-)%s*$")
-    local scenario = line:match("^%s*Scenario:%s*(.-)%s*$")
-      or line:match("^%s*Scenario%s+Outline:%s*(.-)%s*$")
+    local outline = line:match("^%s*Scenario%s+Outline:%s*(.-)%s*$")
       or line:match("^%s*Scenario%s+Template:%s*(.-)%s*$")
+    local scenario = line:match("^%s*Scenario:%s*(.-)%s*$")
       or line:match("^%s*Example:%s*(.-)%s*$")
+    local examples = line:match("^%s*Examples:%s*(.-)%s*$")
+      or line:match("^%s*Scenarios:%s*(.-)%s*$")
 
     local kind, name, label
     if feature then
       kind, name, label = "feature", feature, "Feature"
     elseif rule then
       kind, name, label = "rule", rule, "Rule"
+    elseif outline then
+      kind, name, label = "outline", outline, "Scenario"
     elseif scenario then
       kind, name, label = "scenario", scenario, "Scenario"
     end
@@ -61,7 +70,31 @@ local function parse_feature(path)
         kind = kind,
         name = trim(name) ~= "" and trim(name) or label,
         start_row = row,
+        examples = {},
       }
+      current_outline = kind == "outline" and markers[#markers] or nil
+      in_examples = false
+      examples_header = false
+      example_number = 0
+    elseif current_outline then
+      if examples then
+        in_examples = true
+        examples_header = false
+      elseif in_examples and line:match("^%s*|") then
+        -- The first row after Examples: is the header; every following row
+        -- is one generated test case, numbered like Cucumber's JUnit XML.
+        if examples_header then
+          example_number = example_number + 1
+          current_outline.examples[#current_outline.examples + 1] = {
+            row = row,
+            number = example_number,
+          }
+        else
+          examples_header = true
+        end
+      elseif not line:match("^%s*#") then
+        in_examples = false
+      end
     end
   end
 
@@ -71,6 +104,7 @@ local function parse_feature(path)
       local next_marker = markers[j]
       if
         marker.kind == "scenario"
+        or marker.kind == "outline"
         or (marker.kind == "rule" and (next_marker.kind == "rule" or next_marker.kind == "feature"))
         or (marker.kind == "feature" and next_marker.kind == "feature")
       then
@@ -79,12 +113,25 @@ local function parse_feature(path)
       end
     end
 
+    -- An outline with example rows becomes a namespace so its generated
+    -- examples can appear as individual, runnable tests beneath it.
+    local has_examples = marker.kind == "outline" and #marker.examples > 0
     positions[#positions + 1] = {
-      type = (marker.kind == "feature" or marker.kind == "rule") and "namespace" or "test",
+      type = (marker.kind == "feature" or marker.kind == "rule" or has_examples) and "namespace"
+        or "test",
       name = marker.name,
       path = path,
       range = { marker.start_row, 0, math.max(end_row, marker.start_row), 0 },
     }
+
+    for _, example in ipairs(marker.examples) do
+      positions[#positions + 1] = {
+        type = "test",
+        name = marker.name .. " #" .. example.number,
+        path = path,
+        range = { example.row, 0, example.row, 0 },
+      }
+    end
   end
 
   local function position_id(position)
@@ -290,7 +337,12 @@ function M.build_spec(args)
   end
 
   local file = vim.fn.fnamemodify(position.path, ":p")
-  local line = position.type == "test" and (position.range[1] + 1) or nil
+  -- Namespaces for a feature, rule or outline run their matching line range;
+  -- only the file position runs everything.
+  local line
+  if position.type ~= "file" and position.range then
+    line = position.range[1] + 1
+  end
   local spec = runner.task_spec(file, line)
   if not spec then
     error("Cucumber: could not build a task for " .. file)
@@ -336,7 +388,13 @@ function M.results(spec, result, tree)
         local testcases = {}
         collect_testcases(parsed, testcases)
         for _, testcase in ipairs(testcases) do
-          local name = trim(testcase._attr and testcase._attr.name)
+          local reported_name = trim(testcase._attr and testcase._attr.name)
+          local name = reported_name
+          if not positions_by_name[name] then
+            -- Older reports collapse outline examples under the bare outline
+            -- name; strip the "<name> #1" suffix so they still map.
+            name = reported_name:gsub("%s+#%d+[%d%.]*$", "")
+          end
           if positions_by_name[name] then
             local entry = grouped[name]
             if not entry then
