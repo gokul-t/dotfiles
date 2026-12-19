@@ -10,6 +10,7 @@ local report = require("cucumber.report")
 
 local M = { name = "neotest-cucumber" }
 local output_files = {}
+local pending = {}
 
 vim.api.nvim_create_autocmd("VimLeavePre", {
   group = vim.api.nvim_create_augroup("UserCucumberOutput", { clear = true }),
@@ -351,6 +352,42 @@ function M.discover_positions(path)
   return parse_feature(path)
 end
 
+function M.cancel_pending()
+  local path = vim.api.nvim_buf_get_name(0)
+  path = vim.uv.fs_realpath(path) or path
+  local row = vim.api.nvim_win_get_cursor(0)[1] - 1
+  for token in pairs(pending) do
+    local range = token.position.range
+    local position_path = vim.uv.fs_realpath(token.position.path) or token.position.path
+    if position_path == path and (not range or (row >= range[1] and row <= range[3])) then
+      token.cancelled = true
+      if token.process then
+        pcall(token.process.kill, token.process, 15)
+      end
+    end
+  end
+end
+
+local function cancelled_spec()
+  local output = write_output("Cucumber run cancelled")
+  return {
+    command = {},
+    context = { cancelled = true },
+    strategy = function()
+      return {
+        result = function()
+          return 0
+        end,
+        output = function()
+          return output
+        end,
+        stop = function() end,
+        attach = function() end,
+      }
+    end,
+  }
+end
+
 function M.build_spec(args)
   main_thread()
   local position = args.tree:data()
@@ -366,7 +403,25 @@ function M.build_spec(args)
     line = position.range[1] + 1
   end
   local report_path = vim.fn.tempname() .. ".json"
-  local spec = runner.task_spec(file, line, report_path)
+  local token = { position = position }
+  pending[token] = true
+  local ok, spec = pcall(runner.task_spec, file, line, report_path, function(command, opts)
+    if token.cancelled then
+      error(token, 0)
+    end
+    local result = require("project.async").system(command, opts, token)
+    if token.cancelled then
+      error(token, 0)
+    end
+    return result
+  end)
+  pending[token] = nil
+  if token.cancelled then
+    return cancelled_spec()
+  end
+  if not ok then
+    error(spec)
+  end
   if not spec then
     error("Cucumber: could not build a task for " .. file)
   end
@@ -389,6 +444,15 @@ end
 
 function M.results(spec, result, tree)
   local context = spec.context or {}
+  if context.cancelled then
+    local results = {}
+    for _, position in tree:iter() do
+      if position.type == "test" then
+        results[position.id] = { status = "skipped", output = result.output }
+      end
+    end
+    return results
+  end
   local read_ok, records, report_error = pcall(report.read, context.report_path, context)
   if not read_ok then
     records, report_error = nil, "Could not read Cucumber report: " .. tostring(records)

@@ -44,6 +44,9 @@ JUnit XML remains a compatibility fallback. Build/report failures expose the
 process output instead of silently losing results. Per-test output includes
 step/hook details and the full process log's path; file/outline output keeps
 the full console output without duplicating it for every example.
+Runner discovery and project JDK lookup for Cucumber runs happen asynchronously
+so Neovim remains responsive. `<leader>tS` also cancels a run while it is
+preparing.
 
 The JSON formatter is added at runtime without editing project files. Existing
 annotation formatters, `cucumber.properties` plugin settings and

@@ -38,7 +38,7 @@ local function release_major(home)
   end
 end
 
-local function mise_java_home(root)
+local function mise_java_home(root, run_process)
   if not root or vim.fn.executable("mise") ~= 1 then
     return nil
   end
@@ -70,12 +70,22 @@ local function mise_java_home(root)
   if cached and cached.signature == signature then
     return cached.home
   end
-  local ok, result = pcall(function()
-    return vim.system({ "mise", "where", "java" }, { cwd = root, text = true }):wait(3000)
-  end)
+  local cache = selections
+  local ok, result
+  if run_process then
+    result = run_process({ "mise", "where", "java" }, { cwd = root, text = true, timeout = 3000 })
+    ok = true
+  else
+    ok, result = pcall(function()
+      return vim.system({ "mise", "where", "java" }, { cwd = root, text = true }):wait(3000)
+    end)
+  end
   local home = ok and result.code == 0 and vim.trim(vim.split(result.stdout or "", "\n")[1] or "") or ""
-  selections[root] = { signature = signature, home = home ~= "" and home or nil }
-  return selections[root].home
+  home = home ~= "" and home or nil
+  if selections == cache and cache[root] == cached then
+    selections[root] = { signature = signature, home = home }
+  end
+  return home
 end
 
 local function discover_homes()
@@ -117,13 +127,13 @@ local function discover_homes()
   return homes
 end
 
-function M.jdk_homes(root)
+function M.jdk_homes(root, run_process)
   local env = (vim.env.JAVA_HOME or "") .. "|" .. (vim.env.PATH or "")
   if not inventory or inventory_env ~= env then
     inventory, inventory_env = discover_homes(), env
   end
   local homes = vim.list_extend({}, inventory)
-  local home = mise_java_home(root)
+  local home = mise_java_home(root, run_process)
   local project
   if home and executable(home .. "/bin/java") then
     home = vim.uv.fs_realpath(home) or home
@@ -139,8 +149,8 @@ function M.jdk_homes(root)
   return homes, project
 end
 
-function M.jdk_home(root)
-  local homes, project = M.jdk_homes(root)
+function M.jdk_home(root, run_process)
+  local homes, project = M.jdk_homes(root, run_process)
   if project then
     return project.home
   end
@@ -172,8 +182,8 @@ function M.java_executable(root)
   return path ~= "" and path or nil
 end
 
-function M.task_env(root)
-  local home = M.jdk_home(root)
+function M.task_env(root, run_process)
+  local home = M.jdk_home(root, run_process)
   if not home then
     return nil
   end

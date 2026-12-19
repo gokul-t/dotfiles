@@ -37,7 +37,7 @@ end
 
 -- Find a Cucumber runner so only the cucumber test task/class runs instead of
 -- the whole module test suite. Users can pin one with vim.g.cucumber_test_class.
-local function cucumber_runner(root, module)
+local function cucumber_runner(root, module, run_process)
   local override = vim.b.cucumber_test_class or vim.g.cucumber_test_class
   if type(override) == "string" and override ~= "" then
     return override
@@ -54,7 +54,7 @@ local function cucumber_runner(root, module)
       seen[dir] = true
       local files
       if vim.fn.executable("rg") == 1 then
-        files = vim.fn.systemlist({
+        local command = {
           "rg",
           "-l",
           "--glob",
@@ -64,7 +64,16 @@ local function cucumber_runner(root, module)
           "-e",
           [[@Suite\b]],
           dir,
-        })
+        }
+        if run_process then
+          local result = run_process(command, { text = true, timeout = 30000 })
+          if result.code ~= 0 and result.code ~= 1 then
+            vim.notify("Cucumber: runner discovery failed or timed out", vim.log.levels.WARN)
+          end
+          files = result.code == 0 and vim.split(result.stdout or "", "\n", { trimempty = true }) or {}
+        else
+          files = vim.fn.systemlist(command)
+        end
       else
         files = vim.fs.find(function(name)
           return name:match("%.java$") ~= nil
@@ -147,9 +156,9 @@ local function report_plugins(root, module, report_path)
   )
 end
 
-local function build_command(context, file, line, report_path)
+local function build_command(context, file, line, report_path, run_process)
   local root, module = context.root, context.module
-  local test_runner = cucumber_runner(root, module)
+  local test_runner = cucumber_runner(root, module, run_process)
   local feature = feature_arg(file, line)
   if not test_runner then
     vim.notify(
@@ -215,14 +224,14 @@ function M.report_dirs(file)
   return { vim.fs.joinpath(module, "target", "surefire-reports") }
 end
 
-function M.task_spec(file, line, report_path)
+function M.task_spec(file, line, report_path, run_process)
   local context = project_context.find(file)
   if not context then
     return nil
   end
 
   local root = context.root
-  local cmd = build_command(context, file, line, report_path)
+  local cmd = build_command(context, file, line, report_path, run_process)
   if not cmd then
     return nil
   end
@@ -232,7 +241,7 @@ function M.task_spec(file, line, report_path)
     name = "Cucumber: " .. rel .. (line and (":" .. line) or ""),
     cmd = cmd,
     cwd = root,
-    env = require("java.project").task_env(root),
+    env = require("java.project").task_env(root, run_process),
     context = context,
   }
 end
