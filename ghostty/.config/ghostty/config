@@ -32,6 +32,6 @@ keybind = ctrl+alt+d=csi:6~
 keybind = cmd+ctrl+f=toggle_fullscreen
 keybind = chain=text:\x02C
 
-command = /bin/sh -l -c 'if [ "$(uname)" = Darwin ]; then PATH="/opt/homebrew/bin:$PATH"; fi; exec tmux new -A'
+command = /bin/sh -l -c 'if [ "$(uname)" = Darwin ]; then PATH="/opt/homebrew/bin:$PATH"; fi; exec sesh connect "Notes 📓"'
 
 
