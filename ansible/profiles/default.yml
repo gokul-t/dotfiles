@@ -4,6 +4,7 @@ dotfiles_profile_stow_packages:
   - bin
   - btop
   - code
+  - copilot
   - delta
   - eza
   - ghostty
