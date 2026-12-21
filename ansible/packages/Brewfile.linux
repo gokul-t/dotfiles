@@ -1,0 +1,5 @@
+brew "fabric-ai"
+brew "ghq"
+brew "lazygit"
+brew "uv"
+brew "worktrunk"

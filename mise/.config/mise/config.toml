@@ -2,16 +2,12 @@
 
 [settings]
 
-# Native packages take precedence over mise on macOS and Fedora.
+# Native package managers and Linuxbrew provide standalone CLI tools.
 [tools]
-ghq = { version = "latest", os = ["linux"] }
 go = "latest"
 gradle = "latest"
 java = "zulu"
-lazygit = { version = "latest", os = ["linux"] }
 maven = "latest"
 node = "latest"
 python = "latest"
 rust = "latest"
-uv = { version = "latest", os = ["linux"] }
-worktrunk = { version = "latest", os = ["linux"] }

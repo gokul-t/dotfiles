@@ -16,9 +16,9 @@
       {{
         {
           'Darwin': ['Brewfile'],
-          'Debian': ['apt-packages.txt']
+          'Debian': ['apt-packages.txt', 'Brewfile.linux']
                     + (['snap-packages.txt'] if dotfiles_install_snap_apps | bool else []),
-          'RedHat': ['dnf-packages.txt']
+          'RedHat': ['dnf-packages.txt', 'Brewfile.linux']
                     + (['flatpak-packages.txt'] if dotfiles_install_flatpak_apps | bool else [])
         }.get(
           'Darwin' if ansible_facts['system'] == 'Darwin' else ansible_facts['os_family'],

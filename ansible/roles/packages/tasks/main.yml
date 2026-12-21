@@ -36,3 +36,13 @@
       tags: [packages]
   when: dotfiles_profile == "server"
   tags: [packages]
+
+- name: Install Linuxbrew CLI packages
+  ansible.builtin.include_tasks:
+    file: linuxbrew.yml
+    apply:
+      tags: [packages]
+  when:
+    - dotfiles_profile in ["default", "personal", "work"]
+    - ansible_facts['distribution'] == "Fedora" or ansible_facts['os_family'] == "Debian"
+  tags: [packages]

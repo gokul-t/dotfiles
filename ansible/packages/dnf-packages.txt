@@ -38,8 +38,6 @@ fd-find
 bat
 gh
 git-delta
-lazygit
-uv
 yazi
 starship
 btop

@@ -51,15 +51,6 @@
   environment:
     MISE_CONFIG_DIR: "{{ dotfiles_stow_target }}/.config/mise"
 
-- name: Select mise tools that the native package manager provides
-  ansible.builtin.set_fact:
-    dotfiles_mise_disabled_tools: >-
-      {{
-        ['uv', 'lazygit']
-        if ansible_facts['distribution'] == 'Fedora'
-        else []
-      }}
-
 - name: Install the configured tools with mise
   ansible.builtin.command:
     argv:
@@ -77,7 +68,57 @@
     )
   environment:
     MISE_CONFIG_DIR: "{{ dotfiles_stow_target }}/.config/mise"
-    MISE_DISABLE_TOOLS: "{{ dotfiles_mise_disabled_tools | join(',') }}"
+
+- name: Select mise tools migrated to Linux package managers
+  ansible.builtin.set_fact:
+    dotfiles_mise_migrated_tools: >-
+      {{
+        ['ghq', 'lazygit', 'uv', 'worktrunk']
+        if (
+          dotfiles_install_linuxbrew_packages | bool
+          and dotfiles_profile in ["default", "personal", "work"]
+          and (
+            ansible_facts['distribution'] == "Fedora"
+            or ansible_facts['os_family'] == "Debian"
+          )
+        )
+        else []
+      }}
+  when: ansible_facts['system'] == "Linux"
+
+- name: Check for migrated tools still installed by mise
+  ansible.builtin.command:
+    argv:
+      - "{{ ansible_facts['env']['HOME'] }}/.local/bin/mise"
+      - uninstall
+      - --all
+      - --dry-run-code
+      - "{{ item }}"
+  loop: "{{ dotfiles_mise_migrated_tools | default([]) }}"
+  register: dotfiles_mise_migration_checks
+  changed_when: false
+  failed_when: dotfiles_mise_migration_checks.rc not in [0, 1]
+  when: ansible_facts['system'] == "Linux"
+  environment:
+    MISE_CONFIG_DIR: "{{ dotfiles_stow_target }}/.config/mise"
+
+- name: Uninstall migrated tools from mise after package installation
+  ansible.builtin.command:
+    argv:
+      - "{{ ansible_facts['env']['HOME'] }}/.local/bin/mise"
+      - uninstall
+      - --all
+      - --yes
+      - "{{ item.item }}"
+  loop: "{{ dotfiles_mise_migration_checks.results | default([]) }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when:
+    - ansible_facts['system'] == "Linux"
+    - item.rc == 1
+  changed_when: true
+  environment:
+    MISE_CONFIG_DIR: "{{ dotfiles_stow_target }}/.config/mise"
 
 - name: Warn when Rust installation hits the known Rustup SIGILL bug
   ansible.builtin.debug:

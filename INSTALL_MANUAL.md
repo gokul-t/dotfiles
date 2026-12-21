@@ -50,13 +50,17 @@ curl -LO https://download1.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rp
 curl -LO https://download1.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-$(rpm -E %fedora).noarch.rpm
 sudo rpm -Uvh rpmfusion-*-release-$(rpm -E %fedora).noarch.rpm
 sudo dnf install $(grep -v '^#' ~/.dotfiles/ansible/packages/dnf-packages.txt | xargs)
+brew bundle --file ~/.dotfiles/ansible/packages/Brewfile.linux
 ```
 
 **Ubuntu / Debian:**
 
 ```sh
 sudo apt install $(grep -v '^#' ~/.dotfiles/ansible/packages/apt-packages.txt | xargs)
+brew bundle --file ~/.dotfiles/ansible/packages/Brewfile.linux
 ```
+
+Install Linuxbrew separately before running its Brewfile. Linuxbrew owns `fabric-ai`, `ghq`, `lazygit`, `uv`, and `worktrunk` on supported Linux systems; those packages are excluded from the native package manifests.
 
 **macOS:**
 

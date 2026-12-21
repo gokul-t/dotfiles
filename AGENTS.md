@@ -51,7 +51,7 @@ Supported platforms are Fedora, RHEL 9+ and derivatives, Ubuntu 24.04+, Debian 1
 - Keep each tool's config under its own top-level directory.
 - Mirror the target `$HOME` layout, not the repository layout.
 - Add new tools to the relevant profile and keep the package directory consistent.
-- Prefer native package managers; use `mise` as the fallback.
+- Prefer native package managers except for the standalone Linux CLIs listed in `Brewfile.linux`, which are managed by Linuxbrew. Use `mise` for versioned runtimes and tools without a suitable Linux formula.
 - Keep machine-specific overrides out of the tracked repo where possible.
 - Make minimal, scoped edits and validate the relevant Stow or Ansible path.
 

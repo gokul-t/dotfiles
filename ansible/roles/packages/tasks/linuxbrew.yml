@@ -1,0 +1,133 @@
+---
+- name: Check that Linuxbrew is installed
+  ansible.builtin.command:
+    argv:
+      - brew
+      - --version
+  changed_when: false
+  when: dotfiles_install_linuxbrew_packages | bool
+
+- name: Check whether the Linux Brewfile is satisfied
+  ansible.builtin.command:
+    argv:
+      - brew
+      - bundle
+      - check
+      - --file
+      - "{{ dotfiles_repo_path }}/ansible/packages/Brewfile.linux"
+  register: dotfiles_linuxbrew_bundle_check
+  changed_when: false
+  failed_when: false
+  when: dotfiles_install_linuxbrew_packages | bool
+
+- name: Install packages from the Linux Brewfile
+  ansible.builtin.command:
+    argv:
+      - brew
+      - bundle
+      - install
+      - --file
+      - "{{ dotfiles_repo_path }}/ansible/packages/Brewfile.linux"
+  when:
+    - dotfiles_install_linuxbrew_packages | bool
+    - dotfiles_linuxbrew_bundle_check.rc != 0
+
+- name: Check for a private Linux Brewfile
+  ansible.builtin.stat:
+    path: "{{ dotfiles_private_path }}/ansible/packages/Brewfile.linux"
+  register: dotfiles_linuxbrew_overlay_file
+  when:
+    - dotfiles_install_linuxbrew_packages | bool
+    - dotfiles_private_enabled | bool
+
+- name: Check whether the private Linux Brewfile is satisfied
+  ansible.builtin.command:
+    argv:
+      - brew
+      - bundle
+      - check
+      - --file
+      - "{{ dotfiles_private_path }}/ansible/packages/Brewfile.linux"
+  register: dotfiles_linuxbrew_overlay_check
+  changed_when: false
+  failed_when: false
+  when:
+    - dotfiles_install_linuxbrew_packages | bool
+    - dotfiles_private_enabled | bool
+    - dotfiles_linuxbrew_overlay_file.stat.exists
+
+- name: Install packages from the private Linux Brewfile
+  ansible.builtin.command:
+    argv:
+      - brew
+      - bundle
+      - install
+      - --file
+      - "{{ dotfiles_private_path }}/ansible/packages/Brewfile.linux"
+  when:
+    - dotfiles_install_linuxbrew_packages | bool
+    - dotfiles_private_enabled | bool
+    - dotfiles_linuxbrew_overlay_file.stat.exists
+    - dotfiles_linuxbrew_overlay_check.rc != 0
+
+- name: Verify Linuxbrew lazygit
+  ansible.builtin.command:
+    argv:
+      - brew
+      - list
+      - --versions
+      - lazygit
+  changed_when: false
+  when: dotfiles_install_linuxbrew_packages | bool
+
+- name: Verify Linuxbrew uv
+  ansible.builtin.command:
+    argv:
+      - brew
+      - list
+      - --versions
+      - uv
+  changed_when: false
+  when: dotfiles_install_linuxbrew_packages | bool
+
+- name: Remove native lazygit and uv after Linuxbrew verification
+  become: true
+  ansible.builtin.package:
+    name:
+      - lazygit
+      - uv
+    state: absent
+  when: dotfiles_install_linuxbrew_packages | bool
+
+- name: Inspect legacy user-local uv commands
+  ansible.builtin.stat:
+    path: "{{ ansible_facts['env']['HOME'] }}/.local/bin/{{ item }}"
+    follow: false
+  loop:
+    - uv
+    - uvx
+  register: dotfiles_legacy_uv_commands
+  when: dotfiles_install_linuxbrew_packages | bool
+
+- name: Refuse to remove non-file user-local uv paths
+  ansible.builtin.assert:
+    that:
+      - not item.stat.exists or item.stat.isreg or item.stat.islnk
+    fail_msg: >-
+      Refusing to remove {{ ansible_facts['env']['HOME'] }}/.local/bin/{{ item.item }}
+      because it is not a regular file or symlink.
+  loop: "{{ dotfiles_legacy_uv_commands.results | default([]) }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when: item.stat is defined
+
+- name: Remove shadowing user-local uv commands after replacement verification
+  ansible.builtin.file:
+    path: "{{ ansible_facts['env']['HOME'] }}/.local/bin/{{ item.item }}"
+    state: absent
+  loop: "{{ dotfiles_legacy_uv_commands.results | default([]) }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when:
+    - item.stat is defined
+    - item.stat.exists
