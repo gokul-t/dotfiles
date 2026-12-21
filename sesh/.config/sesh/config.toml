@@ -57,7 +57,7 @@ startup_script = "git status"
 
 [[window]]
 name = "ai"
-startup_script = "$AI_CODING_TOOL"
+startup_script = "ai"
 
 [[window]]
 name = "lazygit"

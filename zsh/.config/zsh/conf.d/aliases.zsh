@@ -1,4 +1,4 @@
-alias ai=$AI_CODING_TOOL
+alias ai=$AI_AGENT
 alias vi="vim"
 
 if command -v eza >/dev/null 2>&1; then

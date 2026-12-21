@@ -1,4 +1,13 @@
-export AI_CODING_TOOL=claude
+export AI_CLAUDE_AGENT=claude
+export AI_COPILOT_AGENT=copilot
+export AI_OPENCODE_AGENT=opencode
+
+if [[ -d $HOME/Documents/notes ]]; then
+ export AI_CLAUDE_AGENT="claude --add-dir ${(q)HOME}/Documents/notes"
+ export AI_COPILOT_AGENT="copilot --add-dir ${(q)HOME}/Documents/notes"
+fi
+
+export AI_AGENT=$AI_CLAUDE_AGENT
 
 # worktrunk: default LLM commit message generation via Claude Code
 export WORKTRUNK_COMMIT__GENERATION__COMMAND="MAX_THINKING_TOKENS=0 claude -p --no-session-persistence --model=haiku --tools='' --safe-mode --setting-sources='user' --system-prompt=''"
