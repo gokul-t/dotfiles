@@ -1,10 +1,10 @@
 export AI_CLAUDE_AGENT=claude
-export AI_COPILOT_AGENT=copilot
+export AI_COPILOT_AGENT="copilot --autopilot --model auto"
 export AI_OPENCODE_AGENT=opencode
 
 if [[ -d $HOME/Documents/notes ]]; then
  export AI_CLAUDE_AGENT="claude --add-dir ${(q)HOME}/Documents/notes"
- export AI_COPILOT_AGENT="copilot --add-dir ${(q)HOME}/Documents/notes"
+ export AI_COPILOT_AGENT="copilot --autopilot --model auto --add-dir ${(q)HOME}/Documents/notes"
 fi
 
 export AI_AGENT=$AI_CLAUDE_AGENT
