@@ -121,7 +121,7 @@ e() { editv "$@" }
 
 # Add every new function to the guard above as it is introduced, so a stale
 # alias from an older config can never block the definition.
-unalias rgf gbpick clip pst 2>/dev/null
+unalias rgf gbpick clip theyk 2>/dev/null
 
 # Search file contents with ripgrep, pick a hit in fzf, jump to that line.
 # fzf strips the ANSI from --color=always on output, so the parse is clean.
@@ -221,7 +221,7 @@ clip() {
   fi
 }
 
-pst() {
+theyk() {
   if command -v wl-paste >/dev/null 2>&1; then
     wl-paste "$@"
   elif command -v pbpaste >/dev/null 2>&1; then
@@ -231,7 +231,7 @@ pst() {
   elif command -v xsel >/dev/null 2>&1; then
     xsel --clipboard --output "$@"
   else
-    print -ru2 -- "pst: no clipboard tool (wl-paste/pbpaste/xclip/xsel)"
+    print -ru2 -- "theyk: no clipboard tool (wl-paste/pbpaste/xclip/xsel)"
     return 1
   fi
 }
