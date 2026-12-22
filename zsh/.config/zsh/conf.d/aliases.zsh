@@ -239,7 +239,3 @@ theyk() {
 if command -v lazygit >/dev/null 2>&1; then
   alias lg="lazygit"
 fi
-
-if command -v fabric-ai >/dev/null 2>&1; then
-  alias fabric="fabric-ai"
-fi
