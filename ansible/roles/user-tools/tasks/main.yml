@@ -49,6 +49,12 @@
 - name: Install mise and configured runtimes
   ansible.builtin.import_tasks: mise.yml
 
+- name: Install Fabric Zsh completion for the personal profile
+  ansible.builtin.include_tasks: fabric-completion.yml
+  when:
+    - dotfiles_profile == "personal"
+    - dotfiles_private_enabled | bool
+
 - name: Configure GNOME Shell user settings
   ansible.builtin.include_tasks: gnome.yml
 
