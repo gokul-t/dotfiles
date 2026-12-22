@@ -2,7 +2,6 @@
 neovim
 zsh
 helm
-code
 podman-compose
 luarocks
 stow

@@ -3,7 +3,6 @@ dotfiles_profile_stow_packages:
   - bash
   - bin
   - btop
-  - code
   - copilot
   - delta
   - eza

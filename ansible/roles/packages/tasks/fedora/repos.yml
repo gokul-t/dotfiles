@@ -37,15 +37,6 @@
       - "/tmp/rpmfusion-{{ item }}-release-{{ ansible_facts['distribution_version'] }}.noarch.rpm"
   loop: "{{ dotfiles_rpmfusion_missing }}"
 
-- name: Configure the Microsoft Visual Studio Code repository
-  become: true
-  ansible.builtin.yum_repository:
-    name: vscode
-    description: Visual Studio Code
-    baseurl: https://packages.microsoft.com/yumrepos/vscode
-    gpgkey: https://packages.microsoft.com/keys/microsoft.asc
-    gpgcheck: true
-    enabled: true
 
 - name: Select Fedora package manifests
   ansible.builtin.import_tasks: package-manifests.yml

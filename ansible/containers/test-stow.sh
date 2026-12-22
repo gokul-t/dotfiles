@@ -65,20 +65,6 @@ for missing in '[]' '["free"]' '["nonfree"]' '["free","nonfree"]'; do
     -e "{\"dotfiles_test_missing_rpms\":$missing}" >/dev/null
 done
 
-# VS Code installs only missing extensions and is idempotent.
-printf 'example.existing\n' > "$work/vscode-extensions"
-ansible-playbook -i ansible/inventory.ini ansible/containers/test-vscode.yml \
-  -e "dotfiles_test_extension_state=$work/vscode-extensions" | tee "$work/vscode-first.log"
-grep -Eq 'changed=[1-9]' "$work/vscode-first.log" || fail "VS Code extension was not installed"
-ansible-playbook -i ansible/inventory.ini ansible/containers/test-vscode.yml \
-  -e "dotfiles_test_extension_state=$work/vscode-extensions" | tee "$work/vscode-second.log"
-grep -Eq 'changed=0' "$work/vscode-second.log" || fail "VS Code extensions were not idempotent"
-mkdir -p "$work/vscode-no-manifest"
-printf 'example.existing\n' > "$work/vscode-no-manifest-state"
-ansible-playbook -i ansible/inventory.ini ansible/containers/test-vscode.yml \
-  -e "dotfiles_private_path=$work/vscode-no-manifest" \
-  -e "dotfiles_test_extension_state=$work/vscode-no-manifest-state" \
-  -e '{"dotfiles_test_expected_extensions":["example.existing"]}' >/dev/null
 
 # Resolve a generated JetBrains launcher only when the replacement is unique.
 mkdir -p "$work/idea-one" "$work/idea-many" "$work/idea-present"
@@ -116,9 +102,6 @@ if command -v dbus-run-session >/dev/null && command -v dconf >/dev/null; then
     grep -Eq "changed=[1-9]" "$DOTFILES_GNOME_TEST_WORK/gnome-first.log"
     ansible-playbook -i ansible/inventory.ini ansible/containers/test-gnome.yml | tee "$DOTFILES_GNOME_TEST_WORK/gnome-second.log"
     grep -Eq "changed=0" "$DOTFILES_GNOME_TEST_WORK/gnome-second.log"
-    ansible-playbook -i ansible/inventory.ini ansible/containers/test-gnome.yml \
-      -e "dotfiles_private_path=$DOTFILES_GNOME_TEST_WORK/vscode-no-manifest" \
-      -e dotfiles_test_missing_overlay=true >/dev/null
     if [[ -f personal/ansible/gnome-settings.yml ]]; then
       ansible-playbook -i ansible/inventory.ini ansible/containers/test-gnome.yml \
         -e "dotfiles_private_path=$PWD/personal" -e dotfiles_test_expected_from_overlay=true >/dev/null

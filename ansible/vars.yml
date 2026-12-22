@@ -51,7 +51,6 @@ dotfiles_gnome_favorite_applications:
   - org.gnome.Ptyxis.desktop
   - org.mozilla.firefox.desktop
   - google-chrome.desktop
-  - com.microsoft.VSCode.desktop
   - org.gnome.Nautilus.desktop
   - org.mozilla.thunderbird.desktop
   - org.gnome.Settings.desktop

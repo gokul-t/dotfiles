@@ -1,5 +1,4 @@
 # Add --classic only for snaps that require classic confinement.
-code --classic
 ghostty --classic
 helm
 postman --classic

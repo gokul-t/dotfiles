@@ -13,14 +13,12 @@ packages:
   - nvim
   - vim
   - ideavim
-  - code
 
 files:
   - README.md
   - nvim/
   - vim/
   - ideavim/
-  - code/
 
 validation:
   - nvim: nvim --headless -c 'checkhealth' -c 'qa!'
