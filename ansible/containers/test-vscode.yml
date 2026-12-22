@@ -1,0 +1,28 @@
+---
+- name: Verify private VS Code extension installation
+  hosts: workstation
+  gather_facts: false
+  vars:
+    dotfiles_private_path: "{{ playbook_dir }}/fixtures/vscode-overlay"
+    dotfiles_vscode_command: "{{ playbook_dir }}/fixtures/fake-vscode"
+    dotfiles_test_expected_extensions:
+      - example.existing
+      - example.Added
+  environment:
+    DOTFILES_TEST_EXTENSION_STATE: "{{ dotfiles_test_extension_state }}"
+  tasks:
+    - name: Install missing extensions
+      ansible.builtin.include_tasks: ../roles/user-tools/tasks/vscode-extensions.yml
+
+    - name: Read resulting extension list
+      ansible.builtin.command:
+        argv:
+          - cat
+          - "{{ dotfiles_test_extension_state }}"
+      register: dotfiles_test_extensions
+      changed_when: false
+
+    - name: Verify only the missing extension was installed
+      ansible.builtin.assert:
+        that:
+          - dotfiles_test_extensions.stdout_lines == dotfiles_test_expected_extensions

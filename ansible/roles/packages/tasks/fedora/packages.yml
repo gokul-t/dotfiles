@@ -21,4 +21,4 @@
 
 - name: Install the sesh Zsh completion
   ansible.builtin.include_tasks: "{{ role_path }}/tasks/sesh-completion.yml"
-  when: "'tmux-sesh' in dotfiles_dnf_packages"
+  when: "'sesh' in dotfiles_dnf_packages"

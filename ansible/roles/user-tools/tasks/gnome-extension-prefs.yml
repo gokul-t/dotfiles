@@ -1,0 +1,71 @@
+---
+- name: Read the managed extension preferences
+  ansible.builtin.command: dconf dump /org/gnome/shell/extensions/{{ item }}/
+  loop: "{{ dotfiles_gnome_extension_prefs }}"
+  register: dotfiles_gnome_extension_prefs_current
+  changed_when: false
+  check_mode: false
+
+- name: Initialize newer extension preference list
+  ansible.builtin.set_fact:
+    dotfiles_gnome_newer_extension_prefs: []
+
+- name: Detect extension preferences newer than their snapshots
+  ansible.builtin.set_fact:
+    dotfiles_gnome_newer_extension_prefs: "{{ dotfiles_gnome_newer_extension_prefs + [item.item] }}"
+  vars:
+    snapshot_path: >-
+      {{ (dotfiles_gnome_extension_prefs_overrides | default({})).get(
+           item.item, dotfiles_gnome_extension_prefs_dir ~ '/' ~ item.item ~ '.dconf') }}
+    current_version: >-
+      {{ (item.stdout | regex_findall('(?m)^settings-version=([0-9]+)$') | first | default('0')) | int }}
+    snapshot_version: >-
+      {{ (lookup('file', snapshot_path)
+          | regex_findall('(?m)^settings-version=([0-9]+)$') | first | default('0')) | int }}
+  loop: "{{ dotfiles_gnome_extension_prefs_current.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when:
+    - snapshot_version | int > 0
+    - current_version | int > snapshot_version | int
+
+- name: Warn when extension preferences use a newer schema
+  ansible.builtin.debug:
+    msg: >-
+      Skipping {{ item }} preferences: their settings version is newer than the
+      tracked snapshot. Review and update the snapshot before restoring it.
+  loop: "{{ dotfiles_gnome_newer_extension_prefs }}"
+
+- name: Reset managed extension preferences that have drifted
+  ansible.builtin.command: dconf reset -f /org/gnome/shell/extensions/{{ item.item }}/
+  vars:
+    snapshot_path: >-
+      {{ (dotfiles_gnome_extension_prefs_overrides | default({})).get(
+           item.item, dotfiles_gnome_extension_prefs_dir ~ '/' ~ item.item ~ '.dconf') }}
+  loop: "{{ dotfiles_gnome_extension_prefs_current.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when:
+    - item.item not in dotfiles_gnome_newer_extension_prefs
+    - >-
+      (item.stdout | trim) !=
+      (lookup('file', snapshot_path) | trim)
+  changed_when: true
+
+- name: Load the managed extension preferences
+  ansible.builtin.command: dconf load /org/gnome/shell/extensions/{{ item.item }}/
+  vars:
+    snapshot_path: >-
+      {{ (dotfiles_gnome_extension_prefs_overrides | default({})).get(
+           item.item, dotfiles_gnome_extension_prefs_dir ~ '/' ~ item.item ~ '.dconf') }}
+  args:
+    stdin: "{{ lookup('file', snapshot_path) }}"
+  loop: "{{ dotfiles_gnome_extension_prefs_current.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when:
+    - item.item not in dotfiles_gnome_newer_extension_prefs
+    - >-
+      (item.stdout | trim) !=
+      (lookup('file', snapshot_path) | trim)
+  changed_when: true

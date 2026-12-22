@@ -1,0 +1,3 @@
+# Verify private packages are combined with shared packages.
+fixture-personal-package
+google-chrome-stable

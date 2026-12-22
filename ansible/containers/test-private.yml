@@ -1,0 +1,41 @@
+---
+- name: Verify optional Fedora overlay manifest discovery
+  hosts: workstation
+  gather_facts: false
+  vars:
+    ansible_facts:
+      system: Linux
+      os_family: RedHat
+    dotfiles_profile: personal
+    dotfiles_private_enabled: true
+    dotfiles_private_profile: personal
+    dotfiles_repo_path: "{{ playbook_dir }}/../.."
+    dotfiles_install_flatpak_apps: true
+    dotfiles_install_snap_apps: false
+    expected_overlay_app: flathub org.example.Test
+  tasks:
+    - name: Discover private overlay manifests
+      ansible.builtin.include_tasks: ../roles/private/tasks/main.yml
+
+    - name: Verify discovered manifests
+      ansible.builtin.assert:
+        that:
+          - dotfiles_private_package_manifests | sort == expected_manifests | sort
+
+    - name: Load Fedora Flatpak application manifests
+      ansible.builtin.include_tasks: ../roles/packages/tasks/fedora/flatpak-manifests.yml
+
+    - name: Verify shared and optional private Flatpak selection
+      ansible.builtin.assert:
+        that:
+          - "'flathub com.mattjakeman.ExtensionManager' in dotfiles_flatpak_apps"
+          - >-
+            (expected_overlay_app in dotfiles_flatpak_apps) ==
+            ('flatpak-packages.txt' in expected_manifests)
+      when: dotfiles_install_flatpak_apps | bool
+
+    - name: Verify disabled Flatpak selection is skipped
+      ansible.builtin.assert:
+        that:
+          - dotfiles_flatpak_apps is not defined
+      when: not dotfiles_install_flatpak_apps | bool

@@ -1,0 +1,19 @@
+---
+- name: Verify GNOME favorite launcher resolution
+  hosts: workstation
+  gather_facts: false
+  vars:
+    ansible_facts:
+      env:
+        HOME: /nonexistent
+    dotfiles_gnome_favorite_applications:
+      - example.desktop
+      - jetbrains-idea-old.desktop
+  tasks:
+    - name: Resolve favorite desktop entries
+      ansible.builtin.include_tasks: ../roles/user-tools/tasks/gnome-favorite-resolution.yml
+
+    - name: Verify favorite selection
+      ansible.builtin.assert:
+        that:
+          - dotfiles_gnome_favorites_resolved == dotfiles_test_expected_favorites

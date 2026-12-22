@@ -1,0 +1,67 @@
+---
+- name: Verify private GNOME settings
+  hosts: workstation
+  gather_facts: false
+  vars:
+    dotfiles_private_path: "{{ playbook_dir }}/fixtures/gnome-overlay"
+    dotfiles_test_gnome_expected:
+      - key: /org/example/dotfiles-test/managed
+        value: "'desired'"
+      - key: /org/example/dotfiles-test/flag
+        value: "true"
+      - key: /org/example/dotfiles-test/unmanaged
+        value: "'keep'"
+  tasks:
+    - name: Load the selected overlay's expected preferences
+      ansible.builtin.include_vars:
+        file: "{{ dotfiles_private_path }}/ansible/gnome-settings.yml"
+        name: dotfiles_test_gnome_overlay
+      when: dotfiles_test_expected_from_overlay | default(false) | bool
+
+    - name: Select overlay preferences and the unrelated key
+      ansible.builtin.set_fact:
+        dotfiles_test_gnome_expected: >-
+          {{
+            dotfiles_test_gnome_overlay.dotfiles_gnome_settings
+            + [{'key': '/org/example/dotfiles-test/unmanaged', 'value': "'keep'"}]
+          }}
+      when: dotfiles_test_expected_from_overlay | default(false) | bool
+
+    - name: Select only the unrelated key when no overlay exists
+      ansible.builtin.set_fact:
+        dotfiles_test_gnome_expected:
+          - key: /org/example/dotfiles-test/unmanaged
+            value: "'keep'"
+      when: dotfiles_test_missing_overlay | default(false) | bool
+
+    - name: Set an unrelated preference
+      ansible.builtin.command:
+        argv:
+          - dconf
+          - write
+          - /org/example/dotfiles-test/unmanaged
+          - "'keep'"
+      changed_when: false
+
+    - name: Apply overlay preferences
+      ansible.builtin.include_tasks: ../roles/user-tools/tasks/gnome-overlay.yml
+
+    - name: Read managed and unrelated preferences
+      ansible.builtin.command:
+        argv:
+          - dconf
+          - read
+          - "{{ item.key }}"
+      loop: "{{ dotfiles_test_gnome_expected }}"
+      loop_control:
+        label: "{{ item.key }}"
+      register: dotfiles_test_gnome_settings
+      changed_when: false
+
+    - name: Verify managed values and preserve unrelated preferences
+      ansible.builtin.assert:
+        that:
+          - item.stdout | trim == item.item.value | trim
+      loop: "{{ dotfiles_test_gnome_settings.results }}"
+      loop_control:
+        label: "{{ item.item.key }}"

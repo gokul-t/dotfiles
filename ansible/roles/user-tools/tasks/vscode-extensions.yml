@@ -1,0 +1,41 @@
+---
+- name: Check for a private VS Code extension manifest
+  ansible.builtin.stat:
+    path: "{{ dotfiles_private_path }}/ansible/packages/vscode-extensions.txt"
+    follow: true
+  register: dotfiles_vscode_extension_manifest
+
+- name: Read private VS Code extension manifest
+  ansible.builtin.set_fact:
+    dotfiles_vscode_extensions: >-
+      {{
+        lookup('ansible.builtin.file', dotfiles_private_path ~ '/ansible/packages/vscode-extensions.txt')
+        .splitlines()
+        | map('trim')
+        | reject('match', '^#')
+        | reject('equalto', '')
+        | unique
+        | list
+      }}
+  when: dotfiles_vscode_extension_manifest.stat.isreg | default(false)
+
+- name: List installed VS Code extensions
+  ansible.builtin.command:
+    argv:
+      - "{{ dotfiles_vscode_command | default('code') }}"
+      - --list-extensions
+  register: dotfiles_vscode_installed_extensions
+  changed_when: false
+  when:
+    - dotfiles_vscode_extension_manifest.stat.isreg | default(false)
+    - dotfiles_vscode_extensions | length > 0
+
+- name: Install missing VS Code extensions
+  ansible.builtin.command:
+    argv:
+      - "{{ dotfiles_vscode_command | default('code') }}"
+      - --install-extension
+      - "{{ item }}"
+  loop: "{{ dotfiles_vscode_extensions | default([]) }}"
+  when: item | lower not in (dotfiles_vscode_installed_extensions.stdout_lines | default([]) | map('lower') | list)
+  changed_when: true

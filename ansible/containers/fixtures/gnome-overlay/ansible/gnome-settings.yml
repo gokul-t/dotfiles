@@ -1,0 +1,6 @@
+---
+dotfiles_gnome_settings:
+  - key: /org/example/dotfiles-test/managed
+    value: "'desired'"
+  - key: /org/example/dotfiles-test/flag
+    value: "true"

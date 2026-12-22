@@ -7,7 +7,7 @@ dotfiles_install_snap_apps: true
 dotfiles_install_linuxbrew_packages: true
 dotfiles_fedora_skip_packages: []
 dotfiles_fedora_copr_repos:
-  - package: tmux-sesh
+  - package: sesh
     repo: buckaroogeek/Tmux_sesh
   - package: starship
     repo: atim/starship

@@ -151,39 +151,13 @@
   changed_when: false
   check_mode: false
 
-- name: Verify that every enabled extension is installed
-  ansible.builtin.assert:
-    that:
-      - item in dotfiles_gnome_installed_extensions.stdout_lines
-    fail_msg: "{{ item }} is configured but not installed."
-    quiet: true
-  loop: "{{ dotfiles_gnome_extensions_enabled }}"
+- name: Verify enabled extensions
+  ansible.builtin.include_tasks: gnome-extension-verification.yml
 
-- name: Read the managed extension preferences
-  ansible.builtin.command: dconf dump /org/gnome/shell/extensions/{{ item }}/
-  loop: "{{ dotfiles_gnome_extension_prefs }}"
-  register: dotfiles_gnome_extension_prefs_current
-  changed_when: false
-  check_mode: false
+- name: Select private extension preference overrides
+  ansible.builtin.include_tasks: gnome-extension-overrides.yml
 
-- name: Reset managed extension preferences that have drifted
-  ansible.builtin.command: dconf reset -f /org/gnome/shell/extensions/{{ item.item }}/
-  loop: "{{ dotfiles_gnome_extension_prefs_current.results }}"
-  loop_control:
-    label: "{{ item.item }}"
-  when: >-
-    (item.stdout | trim) !=
-    (lookup('file', role_path ~ '/files/gnome-extensions/' ~ item.item ~ '.dconf') | trim)
-  changed_when: true
-
-- name: Load the managed extension preferences
-  ansible.builtin.command: dconf load /org/gnome/shell/extensions/{{ item.item }}/
-  args:
-    stdin: "{{ lookup('file', role_path ~ '/files/gnome-extensions/' ~ item.item ~ '.dconf') }}"
-  loop: "{{ dotfiles_gnome_extension_prefs_current.results }}"
-  loop_control:
-    label: "{{ item.item }}"
-  when: >-
-    (item.stdout | trim) !=
-    (lookup('file', role_path ~ '/files/gnome-extensions/' ~ item.item ~ '.dconf') | trim)
-  changed_when: true
+- name: Manage extension preferences
+  ansible.builtin.include_tasks: gnome-extension-prefs.yml
+  vars:
+    dotfiles_gnome_extension_prefs_dir: "{{ role_path }}/files/gnome-extensions"

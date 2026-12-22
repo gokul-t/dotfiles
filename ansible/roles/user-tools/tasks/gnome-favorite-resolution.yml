@@ -1,0 +1,43 @@
+---
+- name: Check the user desktop entry directory
+  ansible.builtin.stat:
+    path: "{{ dotfiles_gnome_desktop_entry_dir | default(ansible_facts['env']['HOME'] ~ '/.local/share/applications') }}"
+  register: dotfiles_gnome_desktop_entry_directory
+
+- name: Find JetBrains IDEA desktop entries
+  ansible.builtin.find:
+    paths: "{{ dotfiles_gnome_desktop_entry_dir | default(ansible_facts['env']['HOME'] ~ '/.local/share/applications') }}"
+    patterns: "jetbrains-idea-*.desktop"
+    file_type: file
+  register: dotfiles_gnome_idea_entries
+  when: dotfiles_gnome_desktop_entry_directory.stat.isdir | default(false)
+
+- name: Initialize resolved favorites
+  ansible.builtin.set_fact:
+    dotfiles_gnome_idea_desktop_ids: "{{ dotfiles_gnome_idea_entries.files | default([]) | map(attribute='path') | map('basename') | sort | list }}"
+    dotfiles_gnome_favorites_resolved: []
+
+- name: Resolve generated JetBrains IDEA desktop IDs
+  ansible.builtin.set_fact:
+    dotfiles_gnome_favorites_resolved: >-
+      {{
+        dotfiles_gnome_favorites_resolved + [
+          dotfiles_gnome_idea_desktop_ids[0]
+          if (item is match('^jetbrains-idea-.+[.]desktop$')
+              and item not in dotfiles_gnome_idea_desktop_ids
+              and dotfiles_gnome_idea_desktop_ids | length == 1)
+          else item
+        ]
+      }}
+  loop: "{{ dotfiles_gnome_favorite_applications }}"
+
+- name: Warn when a generated JetBrains favorite cannot be resolved uniquely
+  ansible.builtin.debug:
+    msg: >-
+      Cannot uniquely resolve {{ item }} among installed JetBrains IDEA launchers.
+      Set dotfiles_gnome_favorite_applications for this machine.
+  loop: "{{ dotfiles_gnome_favorite_applications }}"
+  when:
+    - item is match('^jetbrains-idea-.+[.]desktop$')
+    - item not in dotfiles_gnome_idea_desktop_ids
+    - dotfiles_gnome_idea_desktop_ids | length != 1

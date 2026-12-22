@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+[[ "$1" == -q && "$2" == --quiet ]] || exit 2
+case "$3" in
+  rpmfusion-free-release) name=free ;;
+  rpmfusion-nonfree-release) name=nonfree ;;
+  *) exit 2 ;;
+esac
+[[ ",$DOTFILES_TEST_MISSING_RPMS," != *",$name,"* ]]

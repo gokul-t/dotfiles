@@ -1,0 +1,28 @@
+---
+- name: Verify personal GNOME extension snapshot
+  hosts: workstation
+  gather_facts: false
+  vars:
+    dotfiles_private_enabled: true
+    dotfiles_private_path: "{{ playbook_dir }}/../../personal"
+    dotfiles_gnome_extension_prefs_dir: "{{ playbook_dir }}/../roles/user-tools/files/gnome-extensions"
+    dotfiles_gnome_extension_prefs:
+      - blur-my-shell
+  tasks:
+    - name: Discover private extension preference overrides
+      ansible.builtin.include_tasks: ../roles/user-tools/tasks/gnome-extension-overrides.yml
+
+    - name: Manage extension preferences
+      ansible.builtin.include_tasks: ../roles/user-tools/tasks/gnome-extension-prefs.yml
+
+    - name: Read restored Blur My Shell preferences
+      ansible.builtin.command: dconf dump /org/gnome/shell/extensions/blur-my-shell/
+      register: dotfiles_test_blur
+      changed_when: false
+
+    - name: Verify the personal snapshot was restored
+      ansible.builtin.assert:
+        that:
+          - >-
+            dotfiles_test_blur.stdout | trim ==
+            lookup('file', dotfiles_private_path ~ '/ansible/gnome-extensions/blur-my-shell.dconf') | trim

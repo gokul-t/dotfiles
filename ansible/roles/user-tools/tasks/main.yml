@@ -55,6 +55,12 @@
     - dotfiles_profile == "personal"
     - dotfiles_private_enabled | bool
 
+- name: Install private overlay VS Code extensions on Fedora
+  ansible.builtin.include_tasks: vscode-extensions.yml
+  when:
+    - ansible_facts['distribution'] == "Fedora"
+    - dotfiles_private_enabled | bool
+
 - name: Configure GNOME Shell user settings
   ansible.builtin.include_tasks: gnome.yml
 

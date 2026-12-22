@@ -1,0 +1,63 @@
+---
+- name: Verify GNOME extension preference version handling
+  hosts: workstation
+  gather_facts: false
+  vars:
+    dotfiles_gnome_extension_prefs_dir: "{{ playbook_dir }}/fixtures/gnome-prefs"
+    dotfiles_gnome_extension_prefs:
+      - dotfiles-test-newer
+      - dotfiles-test-older
+      - dotfiles-test-override
+    dotfiles_private_enabled: true
+    dotfiles_private_path: "{{ playbook_dir }}/fixtures/gnome-overlay"
+  tasks:
+    - name: Read seeded extension preference
+      ansible.builtin.command:
+        argv: [dconf, read, /org/gnome/shell/extensions/dotfiles-test-newer/settings-version]
+      register: dotfiles_test_seed
+      changed_when: false
+
+    - name: Seed extension preference versions
+      ansible.builtin.command:
+        argv:
+          - dconf
+          - write
+          - "{{ item.key }}"
+          - "{{ item.value }}"
+      loop:
+        - key: /org/gnome/shell/extensions/dotfiles-test-newer/settings-version
+          value: "15"
+        - key: /org/gnome/shell/extensions/dotfiles-test-newer/setting
+          value: "'keep'"
+        - key: /org/gnome/shell/extensions/dotfiles-test-older/settings-version
+          value: "9"
+        - key: /org/gnome/shell/extensions/dotfiles-test-older/setting
+          value: "'old'"
+      when: dotfiles_test_seed.stdout | length == 0
+      changed_when: false
+
+    - name: Discover private extension preference overrides
+      ansible.builtin.include_tasks: ../roles/user-tools/tasks/gnome-extension-overrides.yml
+
+    - name: Manage extension preferences
+      ansible.builtin.include_tasks: ../roles/user-tools/tasks/gnome-extension-prefs.yml
+
+    - name: Read resulting preference values
+      ansible.builtin.command:
+        argv:
+          - dconf
+          - read
+          - "/org/gnome/shell/extensions/{{ item }}/setting"
+      loop: "{{ dotfiles_gnome_extension_prefs }}"
+      register: dotfiles_test_pref_values
+      changed_when: false
+
+    - name: Verify newer settings are preserved and older settings restored
+      ansible.builtin.assert:
+        that:
+          - dotfiles_gnome_newer_extension_prefs == ['dotfiles-test-newer']
+          - dotfiles_test_pref_values.results[0].stdout == "'keep'"
+          - dotfiles_test_pref_values.results[1].stdout == "'tracked'"
+          - >-
+            dotfiles_test_pref_values.results[2].stdout ==
+            ("'personal'" if dotfiles_private_enabled | bool else "'shared'")

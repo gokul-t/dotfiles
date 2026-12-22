@@ -46,6 +46,13 @@ Personal and work overlays are private and optional:
 ./ansible/bootstrap.sh --profile work
 ```
 
+The personal profile initializes the `personal` submodule using the SSH URL in
+`.gitmodules`; configure GitHub SSH authentication and access to the private
+repository first. It combines the shared package manifests and Stow packages
+with the personal overlay. On Fedora and Debian-family workstations, install
+Linuxbrew first and make `brew` available on `PATH`, or explicitly disable
+Linuxbrew package installation when running Ansible manually.
+
 Switching profiles does not undo previous links. Remove an overlay with:
 
 ```sh
@@ -60,6 +67,19 @@ ansible-playbook -i ansible/inventory.ini ansible/site.yml --ask-become-pass
 ```
 
 On macOS, omit `--ask-become-pass`. Add `-e dotfiles_profile=server` for the server profile.
+To use the personal overlay manually, initialize the submodule and pass all
+three variables; setting the profile alone does not enable the overlay:
+
+```sh
+git submodule update --init personal
+ansible-playbook -i ansible/inventory.ini ansible/site.yml --ask-become-pass \
+  -e dotfiles_profile=personal -e dotfiles_private_enabled=true \
+  -e dotfiles_private_profile=personal
+```
+
+The playbook does not restore credentials, application databases, device
+identities, or machine-specific network and monitor settings. Consult the
+personal overlay's backup documentation for its separate recovery procedure.
 
 ## Testing
 

@@ -1,0 +1,4 @@
+# Existing IDs are case-insensitive, and repeated entries are ignored.
+EXAMPLE.Existing
+example.Added
+example.Added

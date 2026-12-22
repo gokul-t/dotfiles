@@ -1,0 +1,11 @@
+---
+- name: Verify installed and session-visible GNOME extensions
+  hosts: workstation
+  gather_facts: false
+  vars:
+    ansible_facts:
+      env:
+        HOME: /nonexistent
+  tasks:
+    - name: Check extension installation
+      ansible.builtin.include_tasks: ../roles/user-tools/tasks/gnome-extension-verification.yml

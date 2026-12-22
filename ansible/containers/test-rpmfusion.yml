@@ -1,0 +1,15 @@
+---
+- name: Verify RPM Fusion release detection
+  hosts: workstation
+  gather_facts: false
+  environment:
+    PATH: "{{ playbook_dir }}/fixtures/fake-rpm-bin:{{ lookup('env', 'PATH') }}"
+    DOTFILES_TEST_MISSING_RPMS: "{{ dotfiles_test_missing_rpms | join(',') }}"
+  tasks:
+    - name: Detect missing release packages
+      ansible.builtin.include_tasks: ../roles/packages/tasks/fedora/rpmfusion-detect.yml
+
+    - name: Verify selected packages
+      ansible.builtin.assert:
+        that:
+          - dotfiles_rpmfusion_missing == dotfiles_test_missing_rpms

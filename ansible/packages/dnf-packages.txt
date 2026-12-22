@@ -80,4 +80,4 @@ tmux
 unzip
 xz-devel
 zoxide
-tmux-sesh
+sesh

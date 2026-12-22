@@ -1,0 +1,37 @@
+---
+- name: Check for private GNOME preferences
+  ansible.builtin.stat:
+    path: "{{ dotfiles_private_path }}/ansible/gnome-settings.yml"
+    follow: true
+  register: dotfiles_gnome_overlay_file
+
+- name: Read private GNOME preferences
+  ansible.builtin.include_vars:
+    file: "{{ dotfiles_private_path }}/ansible/gnome-settings.yml"
+    name: dotfiles_gnome_overlay
+  when: dotfiles_gnome_overlay_file.stat.isreg | default(false)
+
+- name: Read current private GNOME preferences
+  ansible.builtin.command:
+    argv:
+      - dconf
+      - read
+      - "{{ item.key }}"
+  loop: "{{ dotfiles_gnome_overlay.dotfiles_gnome_settings | default([]) }}"
+  loop_control:
+    label: "{{ item.key }}"
+  register: dotfiles_gnome_overlay_current
+  changed_when: false
+
+- name: Apply private GNOME preferences
+  ansible.builtin.command:
+    argv:
+      - dconf
+      - write
+      - "{{ item.item.key }}"
+      - "{{ item.item.value }}"
+  loop: "{{ dotfiles_gnome_overlay_current.results | default([]) }}"
+  loop_control:
+    label: "{{ item.item.key }}"
+  when: item.stdout | trim != item.item.value | trim
+  changed_when: true

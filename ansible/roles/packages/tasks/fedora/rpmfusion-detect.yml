@@ -1,0 +1,25 @@
+---
+- name: Check whether RPM Fusion release packages are installed
+  ansible.builtin.command:
+    argv:
+      - rpm
+      - -q
+      - --quiet
+      - "rpmfusion-{{ item }}-release"
+  loop:
+    - free
+    - nonfree
+  register: dotfiles_rpmfusion_release_checks
+  changed_when: false
+  failed_when: dotfiles_rpmfusion_release_checks.rc not in [0, 1]
+  check_mode: false
+
+- name: Select missing RPM Fusion release packages
+  ansible.builtin.set_fact:
+    dotfiles_rpmfusion_missing: >-
+      {{
+        dotfiles_rpmfusion_release_checks.results
+        | selectattr('rc', 'eq', 1)
+        | map(attribute='item')
+        | list
+      }}

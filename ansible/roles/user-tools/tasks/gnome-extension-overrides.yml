@@ -1,0 +1,21 @@
+---
+- name: Initialize private extension preference overrides
+  ansible.builtin.set_fact:
+    dotfiles_gnome_extension_prefs_overrides: {}
+
+- name: Check for private extension preference overrides
+  ansible.builtin.stat:
+    path: "{{ dotfiles_private_path }}/ansible/gnome-extensions/{{ item }}.dconf"
+    follow: true
+  loop: "{{ dotfiles_gnome_extension_prefs }}"
+  register: dotfiles_gnome_extension_prefs_private
+  when: dotfiles_private_enabled | bool
+
+- name: Index private extension preference overrides
+  ansible.builtin.set_fact:
+    dotfiles_gnome_extension_prefs_overrides: >-
+      {{ dotfiles_gnome_extension_prefs_overrides | combine({item.item: item.stat.path}) }}
+  loop: "{{ dotfiles_gnome_extension_prefs_private.results | default([]) }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when: item.stat.isreg | default(false)
