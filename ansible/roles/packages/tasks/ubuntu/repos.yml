@@ -1,60 +1,15 @@
 ---
-- name: Install locales package
-  become: true
-  ansible.builtin.apt:
-    name: locales
-    state: present
-
-- name: Ensure UTF-8 locale is available
-  become: true
-  ansible.builtin.command:
-    argv:
-      - locale-gen
-      - en_US.UTF-8
-  when:
-    - ansible_facts['os_family'] == 'Debian'
-    - ansible_facts['distribution'] != 'Fedora'
-  changed_when: false
-  tags: [packages]
-
-- name: Create locale configuration file
-  become: true
-  ansible.builtin.lineinfile:
-    path: /etc/default/locale
-    regexp: '^LANG='
-    line: 'LANG=en_US.UTF-8'
-    backup: true
-  when: ansible_facts['os_family'] == 'Debian'
-  tags: [packages]
-
-- name: Read Ubuntu package manifest
-  ansible.builtin.set_fact:
-    dotfiles_ubuntu_packages_all: >-
-      {{
-        lookup('ansible.builtin.file', dotfiles_repo_path ~ '/ansible/packages/apt-packages.txt')
-        .splitlines()
-        | map('trim')
-        | reject('match', '^#')
-        | reject('equalto', '')
-        | list
-      }}
-
-- name: Read private overlay Ubuntu package manifest
-  ansible.builtin.set_fact:
-    dotfiles_ubuntu_overlay_packages: >-
-      {{
-        ((lookup('ansible.builtin.file', dotfiles_private_path ~ '/ansible/packages/apt-packages.txt', errors='ignore') | default('', true))).splitlines()
-         | map('trim') | reject('match', '^#') | reject('equalto', '') | list
-         if ('apt-packages.txt' in (dotfiles_private_package_manifests | default([]))) else []
-      }}
-  when: dotfiles_private_enabled | bool
+- name: Read Ubuntu package manifests
+  ansible.builtin.include_tasks: "{{ dotfiles_repo_path }}/ansible/roles/packages/tasks/manifest.yml"
+  vars:
+    dotfiles_manifest_name: apt-packages.txt
+    dotfiles_manifest_result: dotfiles_ubuntu_packages_all
 
 - name: Combine and filter Ubuntu APT packages
   ansible.builtin.set_fact:
     dotfiles_ubuntu_packages_all: >-
       {{
         dotfiles_ubuntu_packages_all
-        | union(dotfiles_ubuntu_overlay_packages | default([]))
         | reject('in', dotfiles_ubuntu_skip_packages)
         | list
       }}
@@ -72,12 +27,7 @@
 
 - name: Select Ubuntu APT packages
   ansible.builtin.set_fact:
-    dotfiles_ubuntu_packages: >-
-      {{
-        dotfiles_ubuntu_packages_all
-        | reject('in', ['tmux-sesh'])
-        | list
-      }}
+    dotfiles_ubuntu_packages: "{{ dotfiles_ubuntu_packages_all | reject('equalto', 'tmux-sesh') | list }}"
 
 - name: Create APT keyring directory for Google Chrome
   become: true

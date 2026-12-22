@@ -1,0 +1,22 @@
+---
+- name: Read shared and optional private package manifests
+  ansible.builtin.set_fact:
+    "{{ dotfiles_manifest_result }}": >-
+      {{
+        (
+          lookup('ansible.builtin.file', dotfiles_repo_path ~ '/ansible/packages/' ~ dotfiles_manifest_name)
+          .splitlines()
+          +
+          (
+            lookup('ansible.builtin.file', dotfiles_private_path ~ '/ansible/packages/' ~ dotfiles_manifest_name).splitlines()
+            if dotfiles_private_enabled | bool
+               and dotfiles_manifest_name in (dotfiles_private_package_manifests | default([]))
+            else []
+          )
+        )
+        | map('trim')
+        | reject('match', '^#')
+        | reject('equalto', '')
+        | unique(case_sensitive=true)
+        | list
+      }}

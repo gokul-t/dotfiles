@@ -1,22 +1,41 @@
 ---
-- name: Set GNOME Shell application switch shortcuts
-  community.general.dconf:
-    key: "/org/gnome/shell/keybindings/{{ item.key }}"
-    value: "{{ item.value }}"
-    state: present
+- name: Read GNOME Shell application switch shortcuts
+  ansible.builtin.command:
+    argv: [dconf, read, "/org/gnome/shell/keybindings/{{ item.key }}"]
   loop: "{{ dotfiles_gnome_switch_to_application_shortcuts }}"
+  register: dotfiles_gnome_shortcuts_current
+  changed_when: false
+  check_mode: false
   when: ansible_facts['env']['DESKTOP_SESSION'] | default('') | lower == 'gnome'
 
-- name: Resolve machine-specific GNOME favorites
-  ansible.builtin.include_tasks: gnome-favorite-resolution.yml
-  when: ansible_facts['env']['DESKTOP_SESSION'] | default('') | lower == 'gnome'
+- name: Set GNOME Shell application switch shortcuts
+  ansible.builtin.command:
+    argv: [dconf, write, "/org/gnome/shell/keybindings/{{ item.item.key }}", "{{ item.item.value }}"]
+  loop: "{{ dotfiles_gnome_shortcuts_current.results | default([]) }}"
+  loop_control:
+    label: "{{ item.item.key }}"
+  when:
+    - not item.skipped | default(false)
+    - item.stdout | trim != item.item.value | trim
+  changed_when: true
 
-- name: Set the GNOME Shell favorite applications
-  community.general.dconf:
-    key: /org/gnome/shell/favorite-apps
-    value: "{{ dotfiles_gnome_favorites_resolved | string }}"
-    state: present
-  when: ansible_facts['env']['DESKTOP_SESSION'] | default('') | lower == 'gnome'
+- name: Read GNOME Shell favorite applications
+  ansible.builtin.command:
+    argv: [dconf, read, /org/gnome/shell/favorite-apps]
+  register: dotfiles_gnome_favorites_current
+  changed_when: false
+  check_mode: false
+  when:
+    - ansible_facts['env']['DESKTOP_SESSION'] | default('') | lower == 'gnome'
+    - dotfiles_gnome_favorite_applications | length > 0
+
+- name: Set GNOME Shell favorite applications
+  ansible.builtin.command:
+    argv: [dconf, write, /org/gnome/shell/favorite-apps, "{{ dotfiles_gnome_favorite_applications | string }}"]
+  when:
+    - not dotfiles_gnome_favorites_current.skipped | default(false)
+    - dotfiles_gnome_favorites_current.stdout | trim != dotfiles_gnome_favorite_applications | string | trim
+  changed_when: true
 
 - name: Apply private GNOME preferences
   ansible.builtin.include_tasks: gnome-overlay.yml
@@ -24,6 +43,12 @@
     - dotfiles_private_enabled | bool
     - ansible_facts['env']['DESKTOP_SESSION'] | default('') | lower == 'gnome'
 
-- name: Manage GNOME Shell extensions
-  ansible.builtin.include_tasks: gnome-extensions.yml
+- name: Select private extension preference overrides
+  ansible.builtin.include_tasks: gnome-extension-overrides.yml
+  when: ansible_facts['env']['DESKTOP_SESSION'] | default('') | lower == 'gnome'
+
+- name: Restore GNOME extension preferences
+  ansible.builtin.include_tasks: gnome-extension-prefs.yml
+  vars:
+    dotfiles_gnome_extension_prefs_dir: "{{ role_path }}/files/gnome-extensions"
   when: ansible_facts['env']['DESKTOP_SESSION'] | default('') | lower == 'gnome'

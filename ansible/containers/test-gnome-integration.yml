@@ -14,5 +14,5 @@
 
     - name: Apply GNOME user configuration
       ansible.builtin.include_role:
-        name: user-tools
+        name: "{{ playbook_dir }}/../roles/user-tools"
         tasks_from: gnome.yml

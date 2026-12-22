@@ -7,7 +7,6 @@ luarocks
 stow
 git
 tmux
-tmux-sesh
 
 # CLI tools
 eza

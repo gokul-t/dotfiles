@@ -73,7 +73,6 @@ while [[ $# -gt 0 ]]; do
 done
 
 platform=""
-is_ubuntu=false
 case "$(uname -s)" in
   Darwin)
     platform="macos"
@@ -95,9 +94,6 @@ case "$(uname -s)" in
       platform="rhel"
     elif [[ "$linux_release_tokens" == *" debian "* || "$linux_release_tokens" == *" ubuntu "* ]]; then
       platform="apt"
-      if [[ "$linux_release_tokens" == *" ubuntu "* ]]; then
-        is_ubuntu=true
-      fi
     else
       fail "Unsupported Linux distribution '${ID:-unknown}'. Supported: Fedora; RedHat 9+ and derivatives (RHEL, Rocky Linux, AlmaLinux, CentOS Stream); Ubuntu 24.04+ and Debian 13+ and their derivatives (incl. WSL); macOS."
     fi
@@ -140,17 +136,6 @@ fi
 command -v git >/dev/null 2>&1 || fail "Git is required but was not installed."
 command -v ansible-playbook >/dev/null 2>&1 || fail "Ansible is required but was not installed."
 
-# Ensure UTF-8 locale is configured for Ansible to work correctly
-if [[ "$platform" == "apt" ]]; then
-  if [[ ! -f /etc/locale.gen ]] || ! grep -q "en_US.UTF-8" /etc/locale.gen 2>/dev/null; then
-    sudo sed -i '/en_US.UTF-8/s/^# //g' /etc/locale.gen 2>/dev/null || true
-  fi
-  sudo locale-gen en_US.UTF-8 2>/dev/null || true
-  sudo localectl set-locale LANG=en_US.UTF-8 2>/dev/null || sudo sh -c 'echo "LANG=en_US.UTF-8" > /etc/default/locale'
-elif [[ "$platform" == "fedora" || "$platform" == "rhel" ]]; then
-  sudo localectl set-locale LANG=en_US.UTF-8 2>/dev/null || true
-fi
-
 is_wsl=false
 if [[ "$(uname -s)" == "Linux" ]] \
   && { [[ -n "${WSL_DISTRO_NAME:-}" ]] || grep -qiE 'microsoft|wsl' /proc/sys/kernel/osrelease 2>/dev/null; }; then
@@ -171,19 +156,6 @@ else
 fi
 
 dotfiles_overlay_initialized=false
-
-dotfiles_overlay_required_files() {
-  case "$1" in
-    personal|work)
-      cat <<'EOF'
-ansible/packages/Brewfile
-EOF
-      ;;
-    *)
-      return 0
-      ;;
-  esac
-}
 
 init_dotfiles_overlay() {
   local overlay_name="$1"
@@ -228,13 +200,8 @@ init_dotfiles_overlay() {
 
 if [[ "$dotfiles_private_enabled" == true ]]; then
   init_dotfiles_overlay "$dotfiles_private_profile"
-  if [[ "$dotfiles_overlay_initialized" == true ]]; then
-    while read -r overlay_required_file; do
-      [[ -n "$overlay_required_file" ]] || continue
-      if [[ ! -f "${DOTFILES_DIR}/${dotfiles_private_profile}/${overlay_required_file}" ]]; then
-        fail "The '${dotfiles_private_profile}' submodule is missing required file '${overlay_required_file}'."
-      fi
-    done < <(dotfiles_overlay_required_files "$dotfiles_private_profile")
+  if [[ "$dotfiles_overlay_initialized" != true ]]; then
+    dotfiles_private_enabled=false
   fi
 fi
 
@@ -250,39 +217,6 @@ fi
 ansible_args+=(-e dotfiles_profile="$dotfiles_profile")
 if [[ "$dotfiles_private_enabled" == true ]]; then
   ansible_args+=(-e dotfiles_private_enabled=true)
-  ansible_args+=(-e dotfiles_private_profile="$dotfiles_private_profile")
 fi
 
-export LC_ALL=C.UTF-8
 ansible-playbook "${ansible_args[@]}"
-
-if [[ "$dotfiles_profile" != "server" ]] && { [[ "$platform" == "fedora" ]] || [[ "$platform" == "rhel" ]] || ( [[ "$is_ubuntu" == true ]] && [[ "$is_wsl" == false ]] ); }; then
-  if [[ -d "$HOME/.config/toshy" ]]; then
-    printf 'Toshy is already installed; skipping the optional Toshy setup.\n'
-  else
-    printf '\nToshy is an optional keyboard remapper that makes Linux shortcuts more like macOS.\n'
-    printf 'It requires a supported Fedora/Ubuntu system, a compatible desktop/session, and admin access.\n'
-    printf 'Use a fully updated system. On Wayland, only certain desktops are supported; GNOME needs a compatible extension.\n'
-    printf 'The installer checks system readiness and may install system packages or configure services.\n'
-    printf 'Requirements: https://github.com/RedBearAK/Toshy#requirements\n'
-    printf 'Supported desktops: https://github.com/RedBearAK/Toshy#currently-working-desktop-environments-or-window-managers\n'
-    if [[ -r /dev/tty ]]; then
-      printf 'Would you like to install Toshy? [y/N] ' >&2
-      IFS= read -r toshy_choice < /dev/tty || toshy_choice=""
-    else
-      toshy_choice=""
-      printf 'No interactive terminal; skipping optional Toshy installation.\n'
-    fi
-
-    if [[ "${toshy_choice,,}" == "y" || "${toshy_choice,,}" == "yes" ]]; then
-      toshy_bootstrap_file="$(mktemp)"
-      trap 'rm -f -- "$toshy_bootstrap_file"' EXIT
-      curl -fsSL \
-        https://raw.githubusercontent.com/RedBearAK/toshy/main/scripts/bootstrap.sh \
-        -o "$toshy_bootstrap_file"
-      bash "$toshy_bootstrap_file" </dev/tty
-    else
-      printf 'Skipping optional Toshy installation.\n'
-    fi
-  fi
-fi

@@ -1,34 +1,9 @@
 ---
-- name: Read Fedora package manifest
-  ansible.builtin.set_fact:
-    dotfiles_dnf_packages_all: >-
-      {{
-        lookup('ansible.builtin.file', dotfiles_repo_path ~ '/ansible/packages/dnf-packages.txt')
-        .splitlines()
-        | map('trim')
-        | reject('match', '^#')
-        | reject('equalto', '')
-        | list
-      }}
-
-- name: Read private overlay Fedora package manifest
-  ansible.builtin.set_fact:
-    dotfiles_dnf_overlay_packages: >-
-      {{
-        ((lookup('ansible.builtin.file', dotfiles_private_path ~ '/ansible/packages/dnf-packages.txt', errors='ignore') | default('', true))).splitlines()
-         | map('trim') | reject('match', '^#') | reject('equalto', '') | list
-         if ('dnf-packages.txt' in (dotfiles_private_package_manifests | default([]))) else []
-      }}
-  when: dotfiles_private_enabled | bool
-
-- name: Combine shared and private overlay Fedora package manifests
-  ansible.builtin.set_fact:
-    dotfiles_dnf_packages_all: >-
-      {{
-        dotfiles_dnf_packages_all
-        | union(dotfiles_dnf_overlay_packages | default([]))
-        | list
-      }}
+- name: Read Fedora package manifests
+  ansible.builtin.include_tasks: "{{ dotfiles_repo_path }}/ansible/roles/packages/tasks/manifest.yml"
+  vars:
+    dotfiles_manifest_name: dnf-packages.txt
+    dotfiles_manifest_result: dotfiles_dnf_packages_all
 
 - name: Select Fedora packages for optional Flatpak installation
   ansible.builtin.set_fact:
@@ -47,6 +22,7 @@
       {{
         dotfiles_dnf_packages
         | reject('in', dotfiles_fedora_skip_packages)
+        | reject('equalto', 'sesh')
         | list
       }}
 

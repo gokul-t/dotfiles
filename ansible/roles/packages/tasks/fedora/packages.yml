@@ -18,7 +18,3 @@
       - zstd
       - libzstd
     state: latest
-
-- name: Install the sesh Zsh completion
-  ansible.builtin.include_tasks: "{{ role_path }}/tasks/sesh-completion.yml"
-  when: "'sesh' in dotfiles_dnf_packages"

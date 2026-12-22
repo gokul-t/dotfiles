@@ -26,7 +26,7 @@
     - name: Verify Fedora package selection
       ansible.builtin.assert:
         that:
-          - "'sesh' in dotfiles_dnf_packages"
+          - "'sesh' not in dotfiles_dnf_packages"
           - "'tmux-sesh' not in dotfiles_dnf_packages"
           - "'tree' not in dotfiles_dnf_packages"
           - "('fixture-personal-package' in dotfiles_dnf_packages) == (dotfiles_private_enabled | bool)"

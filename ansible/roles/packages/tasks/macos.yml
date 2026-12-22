@@ -10,7 +10,9 @@
   register: dotfiles_overlay_brew_bundle_check
   changed_when: false
   failed_when: false
-  when: dotfiles_private_enabled | bool
+  when:
+    - dotfiles_private_enabled | bool
+    - "'Brewfile' in (dotfiles_private_package_manifests | default([]))"
 
 - name: Install packages and applications from the private overlay Brewfile
   ansible.builtin.command:
@@ -22,6 +24,7 @@
       - "{{ dotfiles_private_path }}/ansible/packages/Brewfile"
   when:
     - dotfiles_private_enabled | bool
+    - "'Brewfile' in (dotfiles_private_package_manifests | default([]))"
     - dotfiles_overlay_brew_bundle_check.rc != 0
 
 - name: Read the overlay tap names and expected remotes from the private Brewfile

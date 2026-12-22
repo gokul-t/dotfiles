@@ -1,19 +1,73 @@
 ---
-- name: Verify GNOME favorite launcher resolution
+- name: Verify GNOME favorites are opt-in
   hosts: workstation
   gather_facts: false
+  vars_files:
+    - ../vars.yml
   vars:
     ansible_facts:
       env:
-        HOME: /nonexistent
-    dotfiles_gnome_favorite_applications:
-      - example.desktop
-      - jetbrains-idea-old.desktop
+        DESKTOP_SESSION: gnome
   tasks:
-    - name: Resolve favorite desktop entries
-      ansible.builtin.include_tasks: ../roles/user-tools/tasks/gnome-favorite-resolution.yml
+    - name: Limit the test to favorites
+      ansible.builtin.set_fact:
+        dotfiles_gnome_extension_prefs: []
+        dotfiles_gnome_switch_to_application_shortcuts:
+          - key: switch-to-application-1
+            value: "['<Super><Control>g']"
 
-    - name: Verify favorite selection
+    - name: Seed existing favorites
+      ansible.builtin.command:
+        argv: [dconf, write, /org/gnome/shell/favorite-apps, "['existing.desktop']"]
+      changed_when: false
+
+    - name: Apply default GNOME settings
+      ansible.builtin.include_role:
+        name: "{{ playbook_dir }}/../roles/user-tools"
+        tasks_from: gnome.yml
+
+    - name: Read existing favorites
+      ansible.builtin.command: dconf read /org/gnome/shell/favorite-apps
+      register: dotfiles_test_favorites
+      changed_when: false
+
+    - name: Verify default settings preserve favorites
       ansible.builtin.assert:
         that:
-          - dotfiles_gnome_favorites_resolved == dotfiles_test_expected_favorites
+          - dotfiles_test_favorites.stdout == "['existing.desktop']"
+        fail_msg: "Unexpected favorites: {{ dotfiles_test_favorites.stdout }}"
+
+    - name: Read configured shortcut
+      ansible.builtin.command: dconf read /org/gnome/shell/keybindings/switch-to-application-1
+      register: dotfiles_test_shortcut
+      changed_when: false
+
+    - name: Verify configured shortcut
+      ansible.builtin.assert:
+        that:
+          - dotfiles_test_shortcut.stdout == "['<Super><Control>g']"
+
+    - name: Apply explicitly configured favorites
+      ansible.builtin.include_role:
+        name: "{{ playbook_dir }}/../roles/user-tools"
+        tasks_from: gnome.yml
+      vars:
+        dotfiles_gnome_favorite_applications: [custom.desktop]
+
+    - name: Read configured favorites
+      ansible.builtin.command: dconf read /org/gnome/shell/favorite-apps
+      register: dotfiles_test_favorites
+      changed_when: false
+
+    - name: Verify configured favorites
+      ansible.builtin.assert:
+        that:
+          - dotfiles_test_favorites.stdout == "['custom.desktop']"
+        fail_msg: "Unexpected favorites: {{ dotfiles_test_favorites.stdout }}"
+
+    - name: Reapply configured settings
+      ansible.builtin.include_role:
+        name: "{{ playbook_dir }}/../roles/user-tools"
+        tasks_from: gnome.yml
+      vars:
+        dotfiles_gnome_favorite_applications: [custom.desktop]

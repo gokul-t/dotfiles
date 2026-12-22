@@ -6,7 +6,7 @@ Run this as a regular user:
 curl -fsSL https://raw.githubusercontent.com/gokul-t/dotfiles/main/ansible/bootstrap.sh | bash
 ```
 
-The script installs Ansible and Git, clones the repository to `~/.dotfiles`, and runs the playbook. The default profile installs the shared workstation setup only.
+The script installs Ansible and Git, clones the repository to `~/.dotfiles`, and runs the playbook. The default profile installs the shared workstation setup only. Configure a UTF-8 locale before running it; setup no longer changes the system locale.
 
 ## Supported systems
 
@@ -53,7 +53,9 @@ with the personal overlay. On Fedora and Debian-family workstations, install
 Linuxbrew first and make `brew` available on `PATH`, or explicitly disable
 Linuxbrew package installation when running Ansible manually.
 
-Switching profiles does not undo previous links. Remove an overlay with:
+Private package manifests are optional. If no private submodule is configured,
+bootstrap offers to add one and continues without it if declined. Switching
+profiles does not undo previous links. Remove an overlay with:
 
 ```sh
 stow --dir ~/.dotfiles --target ~ --delete personal
@@ -67,19 +69,39 @@ ansible-playbook -i ansible/inventory.ini ansible/site.yml --ask-become-pass
 ```
 
 On macOS, omit `--ask-become-pass`. Add `-e dotfiles_profile=server` for the server profile.
-To use the personal overlay manually, initialize the submodule and pass all
-three variables; setting the profile alone does not enable the overlay:
+To use the personal overlay manually, initialize the submodule and enable it.
+Setting the profile alone does not enable the overlay:
 
 ```sh
 git submodule update --init personal
 ansible-playbook -i ansible/inventory.ini ansible/site.yml --ask-become-pass \
-  -e dotfiles_profile=personal -e dotfiles_private_enabled=true \
-  -e dotfiles_private_profile=personal
+  -e dotfiles_profile=personal -e dotfiles_private_enabled=true
 ```
 
 The playbook does not restore credentials, application databases, device
 identities, or machine-specific network and monitor settings. Consult the
 personal overlay's backup documentation for its separate recovery procedure.
+GNOME extensions must be installed and enabled manually; managed extension
+preferences are still restored in a GNOME session. Favorites are left unchanged
+unless explicitly configured. See [INSTALL_MANUAL.md](INSTALL_MANUAL.md).
+
+## Linux tool migration
+
+Linuxbrew now installs `sesh` as well as `ghq`, `lazygit`, `uv`, and
+`worktrunk`. If Linuxbrew is disabled, install `sesh` separately. On an
+existing system, older copies may take precedence on `PATH`; inspect
+`type -a sesh` and remove an obsolete copy only after reviewing it.
+
+Normal provisioning no longer removes old installations. After installing and
+verifying the Linuxbrew tools, you can explicitly remove native `lazygit` and
+`uv`, user-local `uv`/`uvx`, and the four older mise-managed tools with:
+
+```sh
+ansible-playbook -i ansible/inventory.ini ansible/migrate-linuxbrew.yml --ask-become-pass
+```
+
+For optional Toshy installation, follow its
+[requirements and installation guide](https://github.com/RedBearAK/Toshy#requirements).
 
 ## Testing
 

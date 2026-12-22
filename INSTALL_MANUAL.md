@@ -60,7 +60,7 @@ sudo apt install $(grep -v '^#' ~/.dotfiles/ansible/packages/apt-packages.txt | 
 brew bundle --file ~/.dotfiles/ansible/packages/Brewfile.linux
 ```
 
-Install Linuxbrew separately before running its Brewfile. Linuxbrew owns `fabric-ai`, `ghq`, `lazygit`, `uv`, and `worktrunk` on supported Linux systems; those packages are excluded from the native package manifests.
+Install Linuxbrew separately before running its Brewfile. Linuxbrew owns `ghq`, `lazygit`, `sesh`, `uv`, and `worktrunk` on supported Linux systems; those packages are excluded from the native package manifests. Without Linuxbrew, install them separately. See [INSTALL_AUTOMATED.md](INSTALL_AUTOMATED.md#linux-tool-migration) for existing installations.
 
 **macOS:**
 
@@ -105,11 +105,11 @@ Edit `.identity.conf` with your name and email.
 
 ## 6. GNOME extensions (optional)
 
-Add the UUID to `dotfiles_gnome_extensions` in `ansible/vars.yml`:
-
-```yaml
-- { uuid: <uuid>@<domain>, source: ego, enabled: true }
-```
+Install and enable desired extensions using GNOME Extension Manager or
+[extensions.gnome.org](https://extensions.gnome.org/). Provisioning no longer
+installs, upgrades, enables, or disables them. Previously managed extensions
+included Auto Move Windows, Blur My Shell, Focused Window D-Bus, Space Bar,
+Tactile, xremap, Merge Workspaces, Apps Menu, and Places Menu.
 
 To back up its settings, add its name to `dotfiles_gnome_extension_prefs` and dump them:
 
@@ -119,6 +119,13 @@ dconf dump /org/gnome/shell/extensions/<name>/ \
 ```
 
 Log out and back in once on Wayland after installing an extension.
+
+GNOME favorites are not changed by default. To restore a machine-specific dock,
+capture `dconf read /org/gnome/shell/favorite-apps` and add it as the value for
+that key in the private overlay's `ansible/gnome-settings.yml`. The
+`dotfiles_gnome_favorite_applications` variable can also be set explicitly.
+Dock order determines which application each configured Super+Ctrl shortcut
+opens; update the shortcuts if the order differs.
 
 ## Troubleshooting
 

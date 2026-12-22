@@ -52,6 +52,13 @@ ansible-playbook -i ansible/inventory.ini ansible/containers/test-private.yml \
   -e "dotfiles_private_path=$work/manifest-overlay" \
   -e '{"dotfiles_install_flatpak_apps":false,"expected_manifests":[]}' >/dev/null
 
+printf '# comment\n git \nfixture-package\nfixture-package\ntmux-sesh\n\n' > "$work/manifest-overlay/ansible/packages/apt-packages.txt"
+printf 'fixture-snap --classic\n' > "$work/manifest-overlay/ansible/packages/snap-packages.txt"
+ansible-playbook -i ansible/inventory.ini ansible/containers/test-manifest.yml \
+  -e "dotfiles_private_path=$work/manifest-overlay" >/dev/null
+ansible-playbook -i ansible/inventory.ini ansible/containers/test-manifest.yml \
+  -e "dotfiles_private_path=$work/manifest-overlay" -e dotfiles_private_enabled=false >/dev/null
+
 # Fedora selection combines overlays and respects optional packages and architecture.
 ansible-playbook -i ansible/inventory.ini ansible/containers/test-fedora-packages.yml >/dev/null
 ansible-playbook -i ansible/inventory.ini ansible/containers/test-fedora-packages.yml \
@@ -66,38 +73,12 @@ for missing in '[]' '["free"]' '["nonfree"]' '["free","nonfree"]'; do
 done
 
 
-# Resolve a generated JetBrains launcher only when the replacement is unique.
-mkdir -p "$work/idea-one" "$work/idea-many" "$work/idea-present"
-touch "$work/idea-one/jetbrains-idea-new.desktop" \
-  "$work/idea-many/jetbrains-idea-new.desktop" "$work/idea-many/jetbrains-idea-other.desktop" \
-  "$work/idea-present/jetbrains-idea-old.desktop" "$work/idea-present/jetbrains-idea-new.desktop"
-ansible-playbook -i ansible/inventory.ini ansible/containers/test-gnome-favorites.yml \
-  -e "dotfiles_gnome_desktop_entry_dir=$work/idea-one" \
-  -e '{"dotfiles_test_expected_favorites":["example.desktop","jetbrains-idea-new.desktop"]}' >/dev/null
-for entries in idea-many idea-present idea-absent; do
-  ansible-playbook -i ansible/inventory.ini ansible/containers/test-gnome-favorites.yml \
-    -e "dotfiles_gnome_desktop_entry_dir=$work/$entries" \
-    -e '{"dotfiles_test_expected_favorites":["example.desktop","jetbrains-idea-old.desktop"]}' >/dev/null
-done
-
-# Installed-on-disk extensions may need a new Shell session to be visible.
-mkdir -p "$work/extensions-user/user.ext" "$work/extensions-system/system.ext"
-touch "$work/extensions-user/user.ext/metadata.json" "$work/extensions-system/system.ext/metadata.json"
-ansible-playbook -i ansible/inventory.ini ansible/containers/test-gnome-extension-verification.yml \
-  -e "dotfiles_gnome_user_extension_dir=$work/extensions-user" \
-  -e "dotfiles_gnome_system_extension_dir=$work/extensions-system" \
-  -e '{"dotfiles_gnome_extensions_enabled":["user.ext","system.ext","registered.ext"],"dotfiles_gnome_installed_extensions":{"stdout_lines":["registered.ext"]}}' >/dev/null
-if ansible-playbook -i ansible/inventory.ini ansible/containers/test-gnome-extension-verification.yml \
-  -e "dotfiles_gnome_user_extension_dir=$work/extensions-user" \
-  -e "dotfiles_gnome_system_extension_dir=$work/extensions-system" \
-  -e '{"dotfiles_gnome_extensions_enabled":["missing.ext"],"dotfiles_gnome_installed_extensions":{"stdout_lines":[]}}' >/dev/null 2>&1; then
-  fail "a missing GNOME extension was accepted"
-fi
-
 # GNOME preference tests use a private D-Bus session and a disposable dconf database.
 if command -v dbus-run-session >/dev/null && command -v dconf >/dev/null; then
   mkdir -p "$work/gnome-config"
   XDG_CONFIG_HOME="$work/gnome-config" DOTFILES_GNOME_TEST_WORK="$work" dbus-run-session -- bash -euo pipefail -c '
+    ansible-playbook -i ansible/inventory.ini ansible/containers/test-gnome-favorites.yml >"$DOTFILES_GNOME_TEST_WORK/favorites.log"
+    grep -Eq "localhost[[:space:]]*:[[:space:]]+ok=[0-9]+[[:space:]]+changed=2([[:space:]]|$)" "$DOTFILES_GNOME_TEST_WORK/favorites.log"
     ansible-playbook -i ansible/inventory.ini ansible/containers/test-gnome.yml | tee "$DOTFILES_GNOME_TEST_WORK/gnome-first.log"
     grep -Eq "changed=[1-9]" "$DOTFILES_GNOME_TEST_WORK/gnome-first.log"
     ansible-playbook -i ansible/inventory.ini ansible/containers/test-gnome.yml | tee "$DOTFILES_GNOME_TEST_WORK/gnome-second.log"
@@ -156,7 +137,7 @@ touch "$work/work-repo/work/.config/mise/config.local.toml" \
   "$work/work-repo/vim/.vimrc"
 printf 'ansible\nREADME.*\n' > "$work/work-repo/work/.stow-local-ignore"
 run_stow "$work/work-on" \
-  -e '{"dotfiles_stow_packages":["vim"],"dotfiles_private_enabled":true,"dotfiles_private_profile":"work"}' \
+  -e '{"dotfiles_stow_packages":["vim"],"dotfiles_private_enabled":true}' \
   -e "dotfiles_repo_path=$work/work-repo" \
   -e "dotfiles_private_path=$work/work-repo/work" \
   -e dotfiles_profile=work >/dev/null

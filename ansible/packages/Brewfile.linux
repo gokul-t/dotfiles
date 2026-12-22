@@ -1,4 +1,5 @@
 brew "ghq"
 brew "lazygit"
+brew "sesh"
 brew "uv"
 brew "worktrunk"

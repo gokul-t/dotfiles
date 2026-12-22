@@ -79,4 +79,3 @@ tmux
 unzip
 xz-devel
 zoxide
-sesh

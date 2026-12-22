@@ -27,37 +27,11 @@
   changed_when: false
   when: dotfiles_install_snap_apps | bool
 
-- name: Read Ubuntu Snap package manifest
-  ansible.builtin.set_fact:
-    dotfiles_ubuntu_snaps: >-
-      {{
-        lookup('ansible.builtin.file', dotfiles_repo_path ~ '/ansible/packages/snap-packages.txt')
-        .splitlines()
-        | map('trim')
-        | reject('match', '^#')
-        | reject('equalto', '')
-        | list
-      }}
-  when: dotfiles_install_snap_apps | bool
-
-- name: Read private overlay Ubuntu Snap package manifest
-  ansible.builtin.set_fact:
-    dotfiles_ubuntu_overlay_snaps: >-
-      {{
-        ((lookup('ansible.builtin.file', dotfiles_private_path ~ '/ansible/packages/snap-packages.txt', errors='ignore') | default('', true))).splitlines()
-         | map('trim') | reject('match', '^#') | reject('equalto', '') | list
-         if ('snap-packages.txt' in (dotfiles_private_package_manifests | default([]))) else []
-      }}
-  when: dotfiles_install_snap_apps | bool and dotfiles_private_enabled | bool
-
-- name: Combine shared and private overlay Ubuntu Snap manifests
-  ansible.builtin.set_fact:
-    dotfiles_ubuntu_snaps: >-
-      {{
-        dotfiles_ubuntu_snaps
-        | union(dotfiles_ubuntu_overlay_snaps | default([]))
-        | list
-      }}
+- name: Read Ubuntu Snap package manifests
+  ansible.builtin.include_tasks: "{{ dotfiles_repo_path }}/ansible/roles/packages/tasks/manifest.yml"
+  vars:
+    dotfiles_manifest_name: snap-packages.txt
+    dotfiles_manifest_result: dotfiles_ubuntu_snaps
   when: dotfiles_install_snap_apps | bool
 
 - name: Install missing Ubuntu Snaps
