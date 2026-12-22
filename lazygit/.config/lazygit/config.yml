@@ -1,6 +1,10 @@
 git:
   diffRenderers:
-    - colorArg: always
+    - name: delta unified
+      colorArg: always
+      command: delta --dark --paging=never --side-by-side=0
+    - name: delta side-by-side
+      colorArg: always
       command: delta --dark --paging=never --side-by-side
 
 customCommands:

@@ -25,6 +25,10 @@
     pager = delta
     hooksPath = ~/.config/git/hooks
 
+[alias]
+    diff-unified = "!f() { git -c delta.side-by-side=false diff \"$@\"; }; f"
+    diff-side-by-side = "!f() { git -c delta.side-by-side=true diff \"$@\"; }; f"
+
 [interactive]
     diffFilter = delta --color-only
 
