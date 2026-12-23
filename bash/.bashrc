@@ -7,6 +7,7 @@ fi
 
 # User specific environment
 export LANG="en_US.UTF-8"
+export COLORTERM="truecolor"
 
 if [[ -d "$HOME/bin" && ":$PATH:" != *":$HOME/bin:"* ]]; then
   PATH="$HOME/bin:$PATH"
@@ -17,7 +18,41 @@ fi
 if [[ -d "$HOME/.cargo/bin" && ":$PATH:" != *":$HOME/.cargo/bin:"* ]]; then
   PATH="$HOME/.cargo/bin:$PATH"
 fi
+if [[ -d "$HOME/ops/bin" && ":$PATH:" != *":$HOME/ops/bin:"* ]]; then
+  PATH="$HOME/ops/bin:$PATH"
+fi
 export PATH
+
+# Keep the portable agent settings available in either shell.
+export AI_CLAUDE_AGENT=claude
+export AI_COPILOT_AGENT="copilot --autopilot --model auto"
+export AI_OPENCODE_AGENT=opencode
+if [[ -d "$HOME/Documents/notes" ]]; then
+  printf -v _notes_dir '%q' "$HOME/Documents/notes"
+  export AI_CLAUDE_AGENT="claude --add-dir $_notes_dir"
+  export AI_COPILOT_AGENT="copilot --autopilot --model auto --add-dir $_notes_dir"
+  unset _notes_dir
+fi
+export AI_AGENT="${AI_AGENT:-$AI_CLAUDE_AGENT}"
+export WORKTRUNK_COMMIT__GENERATION__COMMAND="MAX_THINKING_TOKENS=0 claude -p --no-session-persistence --model=haiku --tools='' --safe-mode --setting-sources='user' --system-prompt=''"
+
+# Load Bash-specific config in the same common/platform order as Zsh.
+for env_file in "$HOME"/.config/bash/env.d/*.bash "$HOME"/.config/bash/user-env.d/*.bash; do
+  [[ -f "$env_file" ]] && . "$env_file"
+done
+case "$OSTYPE" in
+  darwin*)
+    for env_file in "$HOME"/.config/bash/darwin.env.d/*.bash "$HOME"/.config/bash/user-darwin.env.d/*.bash; do
+      [[ -f "$env_file" ]] && . "$env_file"
+    done
+    ;;
+  linux*)
+    for env_file in "$HOME"/.config/bash/linux.env.d/*.bash "$HOME"/.config/bash/user-linux.env.d/*.bash; do
+      [[ -f "$env_file" ]] && . "$env_file"
+    done
+    ;;
+esac
+unset env_file
 
 # Catppuccin Mocha colors for fzf (matches the zsh setup).
 export FZF_DEFAULT_OPTS=" \
@@ -44,6 +79,23 @@ if [[ -d "$HOME/.bashrc.d" ]]; then
   done
 fi
 unset rc
+
+for config_file in "$HOME"/.config/bash/conf.d/*.bash "$HOME"/.config/bash/user-conf.d/*.bash; do
+  [[ -f "$config_file" ]] && . "$config_file"
+done
+case "$OSTYPE" in
+  darwin*)
+    for config_file in "$HOME"/.config/bash/darwin.conf.d/*.bash "$HOME"/.config/bash/user-darwin.conf.d/*.bash; do
+      [[ -f "$config_file" ]] && . "$config_file"
+    done
+    ;;
+  linux*)
+    for config_file in "$HOME"/.config/bash/linux.conf.d/*.bash "$HOME"/.config/bash/user-linux.conf.d/*.bash; do
+      [[ -f "$config_file" ]] && . "$config_file"
+    done
+    ;;
+esac
+unset config_file
 
 for brew in /opt/homebrew/bin/brew /usr/local/bin/brew /home/linuxbrew/.linuxbrew/bin/brew; do
   if [[ -x "$brew" ]]; then
@@ -73,7 +125,14 @@ else
   export VISUAL="nvim"
 fi
 
+HISTSIZE=10000
+HISTFILESIZE=10000
+HISTCONTROL=ignoreboth:erasedups
+shopt -s histappend
+set -o vi
+
 alias vi="vim"
+alias ai="$AI_AGENT"
 
 ############################
 # Quality of Life Aliases
@@ -81,10 +140,10 @@ alias vi="vim"
 
 if command -v eza >/dev/null 2>&1; then
   alias ls="eza --icons always"
+  alias ll="eza -lah"
+  alias la="eza -A"
+  alias l="eza -CF"
 fi
-alias ll="eza -lah"
-alias la="eza -A"
-alias l="eza -CF"
 
 alias ..="cd .."
 alias ...="cd ../.."
@@ -100,6 +159,14 @@ if command -v terraform >/dev/null 2>&1; then
 fi
 
 if command -v mise >/dev/null 2>&1; then
+  if [[ -z "$MISE_GITHUB_TOKEN" ]] && command -v gh >/dev/null 2>&1; then
+    MISE_GITHUB_TOKEN="$(gh auth token 2>/dev/null)"
+    if [[ -n "$MISE_GITHUB_TOKEN" ]]; then
+      export MISE_GITHUB_TOKEN
+    else
+      unset MISE_GITHUB_TOKEN
+    fi
+  fi
   eval "$(mise activate bash)"
 fi
 
@@ -108,3 +175,110 @@ if command -v starship >/dev/null 2>&1; then
 fi
 
 if command -v wt >/dev/null 2>&1; then eval "$(command wt config shell init bash)"; fi
+
+if command -v uv >/dev/null 2>&1; then
+  eval "$(uv generate-shell-completion bash)"
+fi
+
+if command -v fzf >/dev/null 2>&1; then
+  eval "$(fzf --bash 2>/dev/null)"
+fi
+
+extract() {
+  local archive
+  for archive in "$@"; do
+    [[ -f "$archive" ]] || { printf 'extract: not a file: %s\n' "$archive" >&2; continue; }
+    case "$archive" in
+      *.tar.bz2|*.tbz2) tar xjf "$archive" ;;
+      *.tar.gz|*.tgz)   tar xzf "$archive" ;;
+      *.tar.xz|*.txz)   tar xJf "$archive" ;;
+      *.tar)            tar xf "$archive" ;;
+      *.zip)
+        if command -v unzip >/dev/null 2>&1; then unzip -q "$archive"
+        else printf '%s\n' "extract: unzip not installed" >&2; fi ;;
+      *.7z)
+        if command -v 7z >/dev/null 2>&1; then 7z x "$archive" >/dev/null
+        else printf '%s\n' "extract: 7z not installed" >&2; fi ;;
+      *.gz)  gunzip -k "$archive" ;;
+      *.bz2) bunzip2 -k "$archive" ;;
+      *) printf 'extract: unknown archive: %s\n' "$archive" >&2 ;;
+    esac
+  done
+}
+
+ports() {
+  if command -v ss >/dev/null 2>&1; then
+    ss -tulpn 2>/dev/null | column -t
+  elif command -v lsof >/dev/null 2>&1; then
+    lsof -nP -iTCP -sTCP:LISTEN
+  else
+    printf '%s\n' "ports: neither ss nor lsof is installed" >&2
+    return 1
+  fi
+}
+
+path() {
+  printf '%s\n' "${PATH//:/$'\n'}"
+}
+
+serve() {
+  local port="${1:-8000}"
+  printf 'Serving %s on http://localhost:%s\n' "$PWD" "$port" >&2
+  python3 -m http.server "$port"
+}
+
+clip() {
+  if command -v wl-copy >/dev/null 2>&1; then
+    wl-copy "$@"
+  elif command -v pbcopy >/dev/null 2>&1; then
+    pbcopy "$@"
+  elif command -v xclip >/dev/null 2>&1; then
+    xclip -selection clipboard "$@"
+  elif command -v xsel >/dev/null 2>&1; then
+    xsel --clipboard --input "$@"
+  else
+    printf '%s\n' "clip: no clipboard tool (wl-copy/pbcopy/xclip/xsel)" >&2
+    return 1
+  fi
+}
+
+theyk() {
+  if command -v wl-paste >/dev/null 2>&1; then
+    wl-paste "$@"
+  elif command -v pbpaste >/dev/null 2>&1; then
+    pbpaste "$@"
+  elif command -v xclip >/dev/null 2>&1; then
+    xclip -selection clipboard -output "$@"
+  elif command -v xsel >/dev/null 2>&1; then
+    xsel --clipboard --output "$@"
+  else
+    printf '%s\n' "theyk: no clipboard tool (wl-paste/pbpaste/xclip/xsel)" >&2
+    return 1
+  fi
+}
+
+y() {
+  local tmp cwd status
+  tmp="$(mktemp -t "yazi-cwd.XXXXXX")" || return
+  command yazi "$@" --cwd-file="$tmp"
+  status=$?
+  if IFS= read -r cwd < "$tmp" && [[ "$cwd" != "$PWD" && -d "$cwd" ]]; then
+    cd -- "$cwd" || status=$?
+  fi
+  command rm -f -- "$tmp"
+  return "$status"
+}
+
+if [[ -d "$HOME/Documents/notes" ]]; then
+  n() {
+    if (( $# == 0 )); then
+      sesh connect "Notes"
+      return
+    fi
+    printf '%s\n' "- $(date '+%Y-%m-%d %H:%M') | $*" >> "$HOME/Documents/notes/inbox.md"
+  }
+fi
+
+if command -v lazygit >/dev/null 2>&1; then
+  alias lg="lazygit"
+fi

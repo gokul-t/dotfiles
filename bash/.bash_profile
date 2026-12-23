@@ -14,9 +14,19 @@ elif [[ $OSTYPE == "linux-gnu" ]]; then
   export PATH="$PATH:$HOME/.local/share/JetBrains/Toolbox/scripts"
 fi
 
-# Start ssh-agent if not running
+# Reuse a single ssh-agent across login shells.
 if [[ -z "$SSH_AUTH_SOCK" ]]; then
-  eval "$(ssh-agent -s)" >/dev/null
+  export SSH_AUTH_SOCK="$HOME/.ssh/agent.sock"
+fi
+if command -v ssh-add >/dev/null 2>&1; then
+  ssh-add -l >/dev/null 2>&1
+  if [[ $? -eq 2 ]]; then
+    mkdir -p "$HOME/.ssh"
+    rm -f "$SSH_AUTH_SOCK"
+    eval "$(ssh-agent -a "$SSH_AUTH_SOCK" -s)" >/dev/null
+  fi
 fi
 
-export GPG_TTY=$(tty)
+if [[ -t 0 ]]; then
+  export GPG_TTY="$(tty)"
+fi
