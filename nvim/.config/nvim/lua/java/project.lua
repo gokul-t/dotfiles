@@ -25,6 +25,10 @@ local function executable(path)
   return path ~= nil and path ~= "" and vim.fn.executable(path) == 1
 end
 
+local function is_jdk(home)
+  return executable(home and home .. "/bin/java") and executable(home .. "/bin/javac")
+end
+
 local function release_major(home)
   local ok, lines = pcall(vim.fn.readfile, home .. "/release")
   if not ok then
@@ -92,7 +96,7 @@ local function discover_homes()
   local homes, seen = {}, {}
 
   local function add(path)
-    if not path or not executable(path .. "/bin/java") then
+    if not is_jdk(path) then
       return
     end
     local real = vim.uv.fs_realpath(path) or path
@@ -135,7 +139,7 @@ function M.jdk_homes(root, run_process)
   local homes = vim.list_extend({}, inventory)
   local home = mise_java_home(root, run_process)
   local project
-  if home and executable(home .. "/bin/java") then
+  if is_jdk(home) then
     home = vim.uv.fs_realpath(home) or home
     for index, jdk in ipairs(homes) do
       if jdk.home == home then
@@ -156,18 +160,18 @@ function M.jdk_home(root, run_process)
   end
 
   local home = vim.env.JAVA_HOME
-  if executable(home and home .. "/bin/java") then
+  if is_jdk(home) then
     return vim.uv.fs_realpath(home) or home
   end
 
   local path = vim.fn.exepath("java")
   local real = path ~= "" and vim.uv.fs_realpath(path)
   local path_home = real and real:match("^(.*)/bin/java$")
-  if path_home and executable(path_home .. "/bin/javac") then
+  if is_jdk(path_home) then
     return path_home
   end
 
-  if path == "" and homes[1] then
+  if homes[1] then
     return homes[1].home
   end
 end

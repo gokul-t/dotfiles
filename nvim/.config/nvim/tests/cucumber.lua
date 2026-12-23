@@ -51,7 +51,9 @@ local function run()
   local markers = temp .. "/markers"
   vim.fn.mkdir(markers, "p")
   write(jdk .. "/bin/java", { "#!/bin/sh", "exit 0" }, true)
+  write(jdk .. "/bin/javac", { "#!/bin/sh", "exit 0" }, true)
   write(fallback .. "/bin/java", { "#!/bin/sh", "exit 0" }, true)
+  write(fallback .. "/bin/javac", { "#!/bin/sh", "exit 0" }, true)
   write(bin .. "/rg", {
     "#!/bin/sh",
     "touch " .. vim.fn.shellescape(markers .. "/rg-start"),
@@ -106,6 +108,32 @@ local function run()
   vim.cmd.edit(feature)
 
   local adapter = require("cucumber.neotest_adapter")
+  local localized_feature = temp .. "/localized.feature"
+  write(localized_feature, {
+    "# language: fr",
+    "Fonctionnalité: Connexion",
+    "  Règle: accès",
+    "    Scénario: utilisateur connu",
+    "      Soit un utilisateur",
+    "    Plan du scénario: utilisateur <état>",
+    "      Étant donné un utilisateur <état>",
+    "      Exemples:",
+    "        | état |",
+    "        | actif |",
+    "        | bloqué |",
+  })
+  local localized_tree = adapter.discover_positions(localized_feature)
+  local localized_tests = {}
+  for _, position in localized_tree:iter() do
+    if position.type == "test" then
+      localized_tests[#localized_tests + 1] = position.name
+    end
+  end
+  assert(
+    vim.deep_equal(localized_tests, { "utilisateur connu", "utilisateur <état> #1", "utilisateur <état> #2" }),
+    "French feature/scenario/outline discovery failed"
+  )
+
   local build_spec, parse_results = adapter.build_spec, adapter.results
   local completed, test_results, test_positions, captured_spec
   adapter.build_spec = function(args)
@@ -243,6 +271,21 @@ local function run()
   assert(not contains(spec.cmd, "--tests"), "Missing runner should fall back to module test task")
 
   local java_project = require("java.project")
+  local original_glob = vim.fn.glob
+  local jre = temp .. "/jre"
+  write(jre .. "/bin/java", { "#!/bin/sh", "exit 0" }, true)
+  vim.env.PATH, vim.env.JAVA_HOME = jre .. "/bin", nil
+  vim.fn.glob = function(pattern, ...)
+    if pattern == "/usr/lib/jvm/*" then
+      return { jdk }
+    end
+    return {}
+  end
+  java_project.refresh()
+  local jre_task_env = java_project.task_env()
+  assert(jre_task_env and jre_task_env.JAVA_HOME == jdk, "Discovered JDK was ignored because PATH contains a JRE")
+  vim.fn.glob = original_glob
+  vim.env.PATH, vim.env.JAVA_HOME = bin .. ":" .. old_path, fallback
   java_project.refresh()
   local lookups, first_done = 0, false
   require("nio").run(function()

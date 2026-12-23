@@ -40,6 +40,67 @@ local function trim(value)
   return vim.trim(value or "")
 end
 
+local dialects = {
+  en = {
+    feature = { "Feature" },
+    rule = { "Rule" },
+    outline = { "Scenario Outline", "Scenario Template" },
+    scenario = { "Scenario", "Example" },
+    examples = { "Examples", "Scenarios" },
+  },
+  de = {
+    feature = { "Funktionalität", "Geschäftsbedürfnis", "Geschäftsregel" },
+    rule = { "Regel" },
+    outline = { "Szenariogrundriss" },
+    scenario = { "Szenario", "Beispiel" },
+    examples = { "Beispiele" },
+  },
+  es = {
+    feature = { "Característica", "Necesidad del negocio", "Requisito" },
+    rule = { "Regla" },
+    outline = { "Esquema del escenario", "Plantilla del escenario" },
+    scenario = { "Escenario", "Ejemplo" },
+    examples = { "Ejemplos", "Escenarios" },
+  },
+  fr = {
+    feature = { "Fonctionnalité" },
+    rule = { "Règle" },
+    outline = { "Plan du scénario" },
+    scenario = { "Scénario", "Exemple" },
+    examples = { "Exemples" },
+  },
+  it = {
+    feature = { "Funzionalità", "Caratteristica" },
+    rule = { "Regola" },
+    outline = { "Schema dello scenario" },
+    scenario = { "Scenario", "Esempio" },
+    examples = { "Esempi" },
+  },
+  nl = {
+    feature = { "Functionaliteit", "Business Need" },
+    rule = { "Regel" },
+    outline = { "Abstract Scenario" },
+    scenario = { "Scenario", "Voorbeeld" },
+    examples = { "Voorbeelden", "Scenarios" },
+  },
+  pt = {
+    feature = { "Funcionalidade", "Característica", "Necessidade de negócio" },
+    rule = { "Regra" },
+    outline = { "Esquema do Cenário", "Delineação do Cenário" },
+    scenario = { "Cenário", "Exemplo" },
+    examples = { "Exemplos", "Cenários" },
+  },
+}
+
+local function keyword(line, aliases)
+  for _, alias in ipairs(aliases) do
+    local name = line:match("^%s*" .. vim.pesc(alias) .. ":%s*(.-)%s*$")
+    if name then
+      return name
+    end
+  end
+end
+
 local function main_thread()
   if nio.current_task() then
     nio.sleep(0)
@@ -50,6 +111,25 @@ end
 
 local function parse_feature(path)
   local lines = vim.fn.readfile(path)
+  local language = "en"
+  for _, line in ipairs(lines) do
+    local declared = line:match("^%s*#%s*language:%s*([%w%-_]+)")
+    if declared then
+      language = declared:lower()
+      break
+    end
+    if not line:match("^%s*$") and not line:match("^%s*#") then
+      break
+    end
+  end
+  local dialect = dialects[language]
+  if not dialect then
+    vim.notify_once(
+      ("Cucumber discovery does not support Gherkin language %q; using English keywords"):format(language),
+      vim.log.levels.WARN
+    )
+    dialect = dialects.en
+  end
   local last_line = math.max(#lines - 1, 0)
   local positions = {
     {
@@ -77,12 +157,11 @@ local function parse_feature(path)
       docstring = delimiter
     else
       local row = index - 1
-      local feature = line:match("^%s*Feature:%s*(.-)%s*$")
-      local rule = line:match("^%s*Rule:%s*(.-)%s*$")
-      local outline = line:match("^%s*Scenario%s+Outline:%s*(.-)%s*$")
-        or line:match("^%s*Scenario%s+Template:%s*(.-)%s*$")
-      local scenario = line:match("^%s*Scenario:%s*(.-)%s*$") or line:match("^%s*Example:%s*(.-)%s*$")
-      local examples = line:match("^%s*Examples:%s*(.-)%s*$") or line:match("^%s*Scenarios:%s*(.-)%s*$")
+      local feature = keyword(line, dialect.feature)
+      local rule = keyword(line, dialect.rule)
+      local outline = keyword(line, dialect.outline)
+      local scenario = keyword(line, dialect.scenario)
+      local examples = keyword(line, dialect.examples)
 
       local kind, name, label
       if feature then
