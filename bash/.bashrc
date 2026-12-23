@@ -36,7 +36,22 @@ fi
 export AI_AGENT="${AI_AGENT:-$AI_CLAUDE_AGENT}"
 export WORKTRUNK_COMMIT__GENERATION__COMMAND="MAX_THINKING_TOKENS=0 claude -p --no-session-persistence --model=haiku --tools='' --safe-mode --setting-sources='user' --system-prompt=''"
 
-# Load Bash-specific config in the same common/platform order as Zsh.
+# Catppuccin Mocha colors for fzf (matches the zsh setup).
+export FZF_DEFAULT_OPTS=" \
+--color=bg+:#313244,bg:-1,spinner:#f5e0dc,hl:#f38ba8 \
+--color=fg:#cdd6f4,header:#f38ba8,info:#cba6f7,pointer:#f5e0dc \
+--color=marker:#b4befe,fg+:#cdd6f4,prompt:#cba6f7,hl+:#f38ba8 \
+--color=selected-bg:#45475a \
+--color=border:#6c7086,label:#cdd6f4"
+
+# eza reads theme.yml from this directory; pin it for Linux/macOS parity.
+export EZA_CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/eza"
+
+# lazygit uses ~/Library/Application Support on macOS; point it at the stowed
+# config so the same theme applies on every platform.
+export LG_CONFIG_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/lazygit/config.yml"
+
+# Apply personal environment before aliases and tool initialization.
 for env_file in "$HOME"/.config/bash/env.d/*.bash "$HOME"/.config/bash/user-env.d/*.bash; do
   [[ -f "$env_file" ]] && . "$env_file"
 done
@@ -54,21 +69,6 @@ case "$OSTYPE" in
 esac
 unset env_file
 
-# Catppuccin Mocha colors for fzf (matches the zsh setup).
-export FZF_DEFAULT_OPTS=" \
---color=bg+:#313244,bg:-1,spinner:#f5e0dc,hl:#f38ba8 \
---color=fg:#cdd6f4,header:#f38ba8,info:#cba6f7,pointer:#f5e0dc \
---color=marker:#b4befe,fg+:#cdd6f4,prompt:#cba6f7,hl+:#f38ba8 \
---color=selected-bg:#45475a \
---color=border:#6c7086,label:#cdd6f4"
-
-# eza reads theme.yml from this directory; pin it for Linux/macOS parity.
-export EZA_CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/eza"
-
-# lazygit uses ~/Library/Application Support on macOS; point it at the stowed
-# config so the same theme applies on every platform.
-export LG_CONFIG_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/lazygit/config.yml"
-
 # Uncomment the following line if you don't like systemctl's auto-paging feature:
 # export SYSTEMD_PAGER=
 
@@ -79,23 +79,6 @@ if [[ -d "$HOME/.bashrc.d" ]]; then
   done
 fi
 unset rc
-
-for config_file in "$HOME"/.config/bash/conf.d/*.bash "$HOME"/.config/bash/user-conf.d/*.bash; do
-  [[ -f "$config_file" ]] && . "$config_file"
-done
-case "$OSTYPE" in
-  darwin*)
-    for config_file in "$HOME"/.config/bash/darwin.conf.d/*.bash "$HOME"/.config/bash/user-darwin.conf.d/*.bash; do
-      [[ -f "$config_file" ]] && . "$config_file"
-    done
-    ;;
-  linux*)
-    for config_file in "$HOME"/.config/bash/linux.conf.d/*.bash "$HOME"/.config/bash/user-linux.conf.d/*.bash; do
-      [[ -f "$config_file" ]] && . "$config_file"
-    done
-    ;;
-esac
-unset config_file
 
 for brew in /opt/homebrew/bin/brew /usr/local/bin/brew /home/linuxbrew/.linuxbrew/bin/brew; do
   if [[ -x "$brew" ]]; then
@@ -282,3 +265,21 @@ fi
 if command -v lazygit >/dev/null 2>&1; then
   alias lg="lazygit"
 fi
+
+# Load personal configuration last so it can override shared defaults.
+for config_file in "$HOME"/.config/bash/conf.d/*.bash "$HOME"/.config/bash/user-conf.d/*.bash; do
+  [[ -f "$config_file" ]] && . "$config_file"
+done
+case "$OSTYPE" in
+  darwin*)
+    for config_file in "$HOME"/.config/bash/darwin.conf.d/*.bash "$HOME"/.config/bash/user-darwin.conf.d/*.bash; do
+      [[ -f "$config_file" ]] && . "$config_file"
+    done
+    ;;
+  linux*)
+    for config_file in "$HOME"/.config/bash/linux.conf.d/*.bash "$HOME"/.config/bash/user-linux.conf.d/*.bash; do
+      [[ -f "$config_file" ]] && . "$config_file"
+    done
+    ;;
+esac
+unset config_file
