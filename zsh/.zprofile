@@ -9,4 +9,6 @@ if [[ $? -eq 2 ]]; then
   eval "$(ssh-agent -a "$SSH_AUTH_SOCK" -s)" >/dev/null
 fi
 
-export GPG_TTY=$(tty)
+if [[ -t 0 ]]; then
+  export GPG_TTY="$(tty)"
+fi

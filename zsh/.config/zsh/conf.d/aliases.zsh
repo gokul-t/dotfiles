@@ -3,10 +3,10 @@ alias vi="vim"
 
 if command -v eza >/dev/null 2>&1; then
   alias ls="eza --icons always"
+  alias ll="eza -lah"
+  alias la="eza -A"
+  alias l="eza -CF"
 fi
-alias ll="eza -lah"
-alias la="eza -A"
-alias l="eza -CF"
 
 alias ..="cd .."
 alias ...="cd ../.."
