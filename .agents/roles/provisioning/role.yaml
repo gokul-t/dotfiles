@@ -21,4 +21,4 @@ files:
 
 validation:
   - ansible: ansible-playbook -i ansible/inventory.ini ansible/site.yml --syntax-check
-  - stow: stow ansible
+  - stow-selection: bash ansible/containers/test-stow.sh

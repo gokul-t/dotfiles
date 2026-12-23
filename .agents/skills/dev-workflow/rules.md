@@ -13,15 +13,13 @@ python3 - <<'PY'
 from pathlib import Path
 import yaml
 for path in sorted(Path('ansible').rglob('*.yml')):
-    yaml.safe_load(open(path))
-    print(f'✓ Valid: {path}')
+    with path.open() as stream:
+        yaml.safe_load(stream)
+    print(f'Valid YAML: {path}')
 PY
 
-# Test a Stow package
-stow <package-name>
-
-# Re-run Stow via Ansible
-ansible-playbook -i ansible/inventory.ini ansible/site.yml --tags stow
+# Test Stow package selection using disposable targets
+bash ansible/containers/test-stow.sh
 ```
 
 ## Conventions
@@ -29,4 +27,7 @@ ansible-playbook -i ansible/inventory.ini ansible/site.yml --tags stow
 - One tool per top-level directory.
 - Files mirror the `$HOME` layout.
 - Use the existing Ansible tasks.
+- Keep personal/work-specific configuration in the private overlay, not shared packages.
 - Prefer minimal, scoped edits.
+- Do not use plain Stow or the Ansible `stow` tag against the live home directory for testing.
+- Neovim Java and Cucumber project discovery is shared through `nvim/.config/nvim/lua/project/context.lua`; do not duplicate it in adapters.

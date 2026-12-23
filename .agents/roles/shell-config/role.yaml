@@ -23,5 +23,4 @@ packages:
   - bin
 
 validation:
-  - zsh: zsh -c 'echo ok'
-  - tmux: tmux kill-server 2>/dev/null || true
+  - zsh-syntax: zsh -n zsh/.zshrc

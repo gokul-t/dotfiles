@@ -11,12 +11,14 @@ python3 - <<'PY'
 from pathlib import Path
 import yaml
 for path in sorted(Path('ansible').rglob('*.yml')):
-    yaml.safe_load(open(path))
-    print(f'✓ Valid: {path}')
+    with path.open() as stream:
+        yaml.safe_load(stream)
+    print(f'Valid YAML: {path}')
 PY
 
-# Stow package test
-stow <package-name>
+# Safe Stow selection test (uses disposable targets)
+bash ansible/containers/test-stow.sh
 ```
 
-Validate after editing `ansible/` files, after changing package directories, and before any commit or PR.
+Validate after editing `ansible/` files or package directories. Do not run
+plain Stow or the Ansible `stow` tag against the live home directory as a test.

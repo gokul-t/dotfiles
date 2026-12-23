@@ -9,22 +9,20 @@ python3 - <<'PY'
 from pathlib import Path
 import yaml
 for path in sorted(Path('ansible').rglob('*.yml')):
-    yaml.safe_load(open(path))
-    print(f'✓ Valid: {path}')
+    with path.open() as stream:
+        yaml.safe_load(stream)
+    print(f'Valid YAML: {path}')
 PY
 ```
 
-## Test linking
+## Test Stow selection
 
 ```sh
-stow <package-name>
+bash ansible/containers/test-stow.sh
 ```
 
-## Full check
-
-```sh
-ansible-playbook -i ansible/inventory.ini ansible/site.yml --tags stow --check
-```
+The harness exercises package selection against disposable targets and does not
+modify the live home directory.
 
 ## Checklist
 

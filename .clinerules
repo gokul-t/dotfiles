@@ -1,9 +1,9 @@
 # Claude Code Rules
 
-See [AGENTS.md](../AGENTS.md) for the canonical instructions.
+See [AGENTS.md](AGENTS.md) for the canonical instructions.
 
 - This is a GNU Stow-based dotfiles repository, not application code.
 - Do not add application source code, test infrastructure, or ad hoc install scripts.
 - Use `ansible_facts['os_family']` for OS portability.
 - Validate: `ansible-playbook -i ansible/inventory.ini ansible/site.yml --syntax-check`
-- Test: `stow <package-name>`
+- Test Stow selection safely: `bash ansible/containers/test-stow.sh`

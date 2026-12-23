@@ -25,17 +25,25 @@ commands:
       from pathlib import Path
       import yaml
       for path in sorted(Path('ansible').rglob('*.yml')):
-          yaml.safe_load(open(path))
-          print(f'✓ Valid: {path}')
+          with path.open() as stream:
+              yaml.safe_load(stream)
+          print(f'Valid YAML: {path}')
       PY
 
-  test_stow_package:
-    name: Test Stow Package
-    description: Link a specific package to test directory layout
-    command: stow <package-name>
-    template: true
+  test_stow_selection:
+    name: Test Stow Selection Safely
+    description: Exercise package selection against disposable targets
+    command: bash ansible/containers/test-stow.sh
 
-  revalidate_stow:
-    name: Re-run Stow
-    description: Re-link packages for the active profile
-    command: ansible-playbook -i ansible/inventory.ini ansible/site.yml --tags stow
+  validate_yaml:
+    name: Validate Ansible YAML
+    description: Parse all Ansible YAML files
+    command: |
+      python3 - <<'PY'
+      from pathlib import Path
+      import yaml
+      for path in sorted(Path('ansible').rglob('*.yml')):
+          with path.open() as stream:
+              yaml.safe_load(stream)
+          print(f'Valid YAML: {path}')
+      PY

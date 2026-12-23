@@ -19,8 +19,9 @@ commands:
       from pathlib import Path
       import yaml
       for path in sorted(Path('ansible').rglob('*.yml')):
-          yaml.safe_load(open(path))
-          print(f'✓ Valid: {path}')
+          with path.open() as stream:
+              yaml.safe_load(stream)
+          print(f'Valid YAML: {path}')
       PY
     critical: true
 
@@ -30,13 +31,7 @@ commands:
     command: ansible-playbook -i ansible/inventory.ini ansible/site.yml --syntax-check
     critical: true
 
-  link_package:
-    name: Link Package Manually
-    description: Link a single package with stow for testing
-    command: stow <package-name>
-    template: true
-
-  revalidate:
-    name: Re-run Stow
-    description: Re-link packages for the active profile
-    command: ansible-playbook -i ansible/inventory.ini ansible/site.yml --tags stow
+  test_stow_selection:
+    name: Test Stow Selection Safely
+    description: Exercise package selection against disposable targets
+    command: bash ansible/containers/test-stow.sh
