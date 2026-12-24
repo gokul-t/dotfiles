@@ -7,6 +7,10 @@ fi
 
 # User specific environment
 export LANG="en_US.UTF-8"
+if ! locale -a 2>/dev/null | grep -Eqi '^en_US\.utf-?8$' \
+  && locale -a 2>/dev/null | grep -Eqi '^C\.utf-?8$'; then
+  export LANG="C.UTF-8"
+fi
 export COLORTERM="truecolor"
 
 if [[ -d "$HOME/bin" && ":$PATH:" != *":$HOME/bin:"* ]]; then
