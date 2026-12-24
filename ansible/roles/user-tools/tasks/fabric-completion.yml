@@ -1,11 +1,4 @@
 ---
-- name: Download the official Fabric Zsh completion
-  ansible.builtin.get_url:
-    url: https://raw.githubusercontent.com/danielmiessler/Fabric/refs/heads/main/completions/_fabric
-    dest: /tmp/dotfiles-fabric-zsh-completion
-    mode: "0644"
-  changed_when: false
-
 - name: Create the system-wide Zsh completion directory for Fabric
   become: true
   ansible.builtin.file:
@@ -15,8 +8,7 @@
 
 - name: Install the Fabric Zsh completion
   become: true
-  ansible.builtin.copy:
-    src: /tmp/dotfiles-fabric-zsh-completion
+  ansible.builtin.get_url:
+    url: https://raw.githubusercontent.com/danielmiessler/Fabric/refs/heads/main/completions/_fabric
     dest: /usr/local/share/zsh/site-functions/_fabric
-    remote_src: true
     mode: "0644"

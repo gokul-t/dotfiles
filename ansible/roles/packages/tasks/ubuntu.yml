@@ -1,9 +1,0 @@
----
-- name: Configure apt repositories and select packages
-  ansible.builtin.import_tasks: ubuntu/repos.yml
-
-- name: Install Ubuntu packages
-  ansible.builtin.import_tasks: ubuntu/packages.yml
-
-- name: Install Ubuntu Snaps
-  ansible.builtin.import_tasks: ubuntu/apps.yml

@@ -1,6 +1,7 @@
 ---
 - name: Provision this workstation
   hosts: workstation
+  become: false
   gather_facts: true
   vars_files:
     - vars.yml
@@ -21,11 +22,13 @@
       tags: [packages]
 
     - name: Link dotfile configurations
+      become: false
       ansible.builtin.import_role:
         name: stow
       tags: [stow]
 
     - name: Set up user tools
+      become: false
       ansible.builtin.import_role:
         name: user-tools
       when: dotfiles_profile in ["default", "personal", "work"]

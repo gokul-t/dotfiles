@@ -1,31 +1,11 @@
 ---
-- name: Check whether the private overlay Brewfile is satisfied
-  ansible.builtin.command:
-    argv:
-      - brew
-      - bundle
-      - check
-      - --file
-      - "{{ dotfiles_private_path }}/ansible/packages/Brewfile"
-  register: dotfiles_overlay_brew_bundle_check
-  changed_when: false
-  failed_when: false
+- name: Apply the private Brewfile before shared packages
+  ansible.builtin.import_tasks: bundle.yml
+  vars:
+    brewfile: "{{ dotfiles_private_path }}/ansible/packages/Brewfile"
   when:
     - dotfiles_private_enabled | bool
     - "'Brewfile' in (dotfiles_private_package_manifests | default([]))"
-
-- name: Install packages and applications from the private overlay Brewfile
-  ansible.builtin.command:
-    argv:
-      - brew
-      - bundle
-      - install
-      - --file
-      - "{{ dotfiles_private_path }}/ansible/packages/Brewfile"
-  when:
-    - dotfiles_private_enabled | bool
-    - "'Brewfile' in (dotfiles_private_package_manifests | default([]))"
-    - dotfiles_overlay_brew_bundle_check.rc != 0
 
 - name: Read the overlay tap names and expected remotes from the private Brewfile
   ansible.builtin.set_fact:
@@ -50,7 +30,7 @@
   register: dotfiles_overlay_brew_repos
   changed_when: false
   failed_when: false
-  when: dotfiles_private_enabled | bool
+  when: dotfiles_private_enabled | bool and not ansible_check_mode
 
 - name: Read the configured overlay tap remotes
   ansible.builtin.command:
@@ -60,7 +40,7 @@
       - get-url
       - origin
     chdir: "{{ item.stdout }}"
-  loop: "{{ dotfiles_overlay_brew_repos.results | default([]) }}"
+  loop: "{{ dotfiles_overlay_brew_repos.results | default([]) | rejectattr('skipped', 'defined') | selectattr('rc', 'eq', 0) }}"
   loop_control:
     label: "{{ item.item[0] }}"
   register: dotfiles_overlay_tap_remotes
@@ -81,24 +61,7 @@
     - dotfiles_private_enabled | bool
     - (item.stdout | default('') | trim) != item.item.item[1]
 
-- name: Check whether the Brewfile is satisfied
-  ansible.builtin.command:
-    argv:
-      - brew
-      - bundle
-      - check
-      - --file
-      - "{{ dotfiles_repo_path }}/ansible/packages/Brewfile"
-  register: dotfiles_brew_bundle_check
-  changed_when: false
-  failed_when: false
-
-- name: Install packages and applications from the Brewfile
-  ansible.builtin.command:
-    argv:
-      - brew
-      - bundle
-      - install
-      - --file
-      - "{{ dotfiles_repo_path }}/ansible/packages/Brewfile"
-  when: dotfiles_brew_bundle_check.rc != 0
+- name: Apply the shared Brewfile
+  ansible.builtin.import_tasks: bundle.yml
+  vars:
+    brewfile: "{{ dotfiles_repo_path }}/ansible/packages/Brewfile"

@@ -1,0 +1,16 @@
+---
+- name: Check Brewfile dependencies
+  ansible.builtin.command:
+    argv: [brew, bundle, check, --file, "{{ brewfile }}"]
+  environment:
+    HOMEBREW_NO_AUTO_UPDATE: "1"
+  check_mode: false
+  register: bundle_check
+  failed_when: bundle_check.rc not in [0, 1]
+  changed_when: ansible_check_mode and bundle_check.rc == 1
+
+- name: Install missing Brewfile dependencies
+  ansible.builtin.command:
+    argv: [brew, bundle, install, --file, "{{ brewfile }}"]
+  when: not ansible_check_mode and bundle_check.rc == 1
+  changed_when: true

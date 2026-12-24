@@ -5,39 +5,21 @@
     dotfiles_manifest_name: apt-packages.txt
     dotfiles_manifest_result: dotfiles_ubuntu_packages_all
 
-- name: Combine and filter Ubuntu APT packages
-  ansible.builtin.set_fact:
-    dotfiles_ubuntu_packages_all: >-
-      {{
-        dotfiles_ubuntu_packages_all
-        | reject('in', dotfiles_ubuntu_skip_packages)
-        | list
-      }}
-
-- name: Select Ubuntu packages for this architecture
-  ansible.builtin.set_fact:
-    dotfiles_ubuntu_packages_all: >-
-      {{
-        dotfiles_ubuntu_packages_all
-        | reject('equalto', 'google-chrome-stable')
-        | list
-        if ansible_facts['architecture'] != 'x86_64'
-        else dotfiles_ubuntu_packages_all
-      }}
-
 - name: Select Ubuntu APT packages
+  vars:
+    excluded: >-
+      {{ dotfiles_ubuntu_skip_packages + ['tmux-sesh']
+         + ([] if ansible_facts['architecture'] == 'x86_64' else ['google-chrome-stable']) }}
   ansible.builtin.set_fact:
-    dotfiles_ubuntu_packages: "{{ dotfiles_ubuntu_packages_all | reject('equalto', 'tmux-sesh') | list }}"
+    dotfiles_ubuntu_packages: "{{ dotfiles_ubuntu_packages_all | reject('in', excluded) | list }}"
 
-- name: Create APT keyring directory for Google Chrome
+- name: Prepare the APT keyring directory for third-party repositories
   become: true
   ansible.builtin.file:
     path: /etc/apt/keyrings
     state: directory
     mode: "0755"
-  when:
-    - "'google-chrome-stable' in dotfiles_ubuntu_packages_all"
-    - ansible_facts['architecture'] == "x86_64"
+  when: dotfiles_ubuntu_packages | intersect(['google-chrome-stable', 'eza']) | length > 0
 
 - name: Download Google Linux package signing key
   become: true
@@ -45,9 +27,7 @@
     url: https://dl.google.com/linux/linux_signing_key.pub
     dest: /etc/apt/keyrings/google-chrome.asc
     mode: "0644"
-  when:
-    - "'google-chrome-stable' in dotfiles_ubuntu_packages_all"
-    - ansible_facts['architecture'] == "x86_64"
+  when: "'google-chrome-stable' in dotfiles_ubuntu_packages"
 
 - name: Configure the Google Chrome APT repository
   become: true
@@ -55,67 +35,28 @@
     repo: "deb [arch=amd64 signed-by=/etc/apt/keyrings/google-chrome.asc] https://dl.google.com/linux/chrome/deb/ stable main"
     filename: google-chrome
     state: present
-  when:
-    - "'google-chrome-stable' in dotfiles_ubuntu_packages_all"
-    - ansible_facts['architecture'] == "x86_64"
-
-- name: Create APT keyring directory for eza
-  become: true
-  ansible.builtin.file:
-    path: /etc/apt/keyrings
-    state: directory
-    mode: "0755"
-  when:
-    - "'eza' in dotfiles_ubuntu_packages_all"
-
-- name: Install GPG package for eza APT repository
-  become: true
-  ansible.builtin.apt:
-    name: gnupg
-    state: present
-    update_cache: true
-    cache_valid_time: 3600
-  when:
-    - "'eza' in dotfiles_ubuntu_packages_all"
+  when: "'google-chrome-stable' in dotfiles_ubuntu_packages"
 
 - name: Download eza APT signing key
   become: true
   ansible.builtin.get_url:
     url: https://raw.githubusercontent.com/eza-community/eza/main/deb.asc
-    dest: /tmp/eza-deb.asc
+    dest: /etc/apt/keyrings/gierens.asc
     mode: "0644"
-  when:
-    - "'eza' in dotfiles_ubuntu_packages_all"
+  when: "'eza' in dotfiles_ubuntu_packages"
 
-- name: Dearmor eza APT signing key
+- name: Retire the previous binary-key entry before switching Signed-By
   become: true
-  changed_when: false
-  ansible.builtin.command:
-    argv:
-      - gpg
-      - --batch
-      - --yes
-      - --dearmor
-      - -o
-      - /etc/apt/keyrings/gierens.gpg
-      - /tmp/eza-deb.asc
-  when:
-    - "'eza' in dotfiles_ubuntu_packages_all"
-
-- name: Set permissions for eza APT keyring
-  become: true
-  ansible.builtin.file:
-    path: /etc/apt/keyrings/gierens.gpg
-    state: file
-    mode: "0644"
-  when:
-    - "'eza' in dotfiles_ubuntu_packages_all"
+  ansible.builtin.apt_repository:
+    repo: "deb [signed-by=/etc/apt/keyrings/gierens.gpg] http://deb.gierens.de stable main"
+    state: absent
+    update_cache: false
+  when: "'eza' in dotfiles_ubuntu_packages"
 
 - name: Configure the eza APT repository
   become: true
   ansible.builtin.apt_repository:
-    repo: "deb [signed-by=/etc/apt/keyrings/gierens.gpg] http://deb.gierens.de stable main"
+    repo: "deb [signed-by=/etc/apt/keyrings/gierens.asc] http://deb.gierens.de stable main"
     filename: gierens
     state: present
-  when:
-    - "'eza' in dotfiles_ubuntu_packages_all"
+  when: "'eza' in dotfiles_ubuntu_packages"

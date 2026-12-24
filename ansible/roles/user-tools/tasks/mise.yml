@@ -1,73 +1,79 @@
 ---
-- name: Install mise
-  ansible.builtin.get_url:
-    url: https://mise.run
-    dest: /tmp/mise-install.sh
-    mode: "0755"
-  register: dotfiles_mise_installer
+- name: Check for mise
+  ansible.builtin.stat:
+    path: "{{ ansible_facts['env']['HOME'] }}/.local/bin/mise"
+  register: mise_binary
 
-- name: Run the mise installer
-  ansible.builtin.command:
-    argv:
-      - /bin/bash
-      - /tmp/mise-install.sh
-  args:
-    creates: "{{ ansible_facts['env']['HOME'] }}/.local/bin/mise"
+- name: Install mise when missing
+  when: not mise_binary.stat.exists and not ansible_check_mode
+  block:
+    - name: Allocate a private installer file
+      ansible.builtin.tempfile:
+        state: file
+      register: installer
+
+    - name: Download the mise installer
+      ansible.builtin.get_url:
+        url: https://mise.run
+        dest: "{{ installer.path }}"
+        mode: "0600"
+
+    - name: Run the mise installer
+      ansible.builtin.command:
+        argv: [/bin/bash, "{{ installer.path }}"]
+        creates: "{{ ansible_facts['env']['HOME'] }}/.local/bin/mise"
+  always:
+    - name: Remove the temporary installer
+      ansible.builtin.file:
+        path: "{{ installer.path }}"
+        state: absent
+      when: installer.path is defined
 
 - name: Check whether the mise configuration is linked
   ansible.builtin.stat:
     path: "{{ dotfiles_stow_target }}/.config/mise/config.toml"
   register: dotfiles_mise_config
 
-- name: Trust the linked mise configuration
-  ansible.builtin.command:
-    argv:
-      - "{{ ansible_facts['env']['HOME'] }}/.local/bin/mise"
-      - trust
-      - "{{ dotfiles_stow_target }}/.config/mise/config.toml"
-  when: dotfiles_mise_config.stat.exists
-  changed_when: false
-  environment:
-    MISE_CONFIG_FILE: "{{ dotfiles_stow_target }}/.config/mise/config.toml"
-
 - name: Check whether the private overlay mise config is linked
   ansible.builtin.stat:
     path: "{{ dotfiles_stow_target }}/.config/mise/config.local.toml"
   register: dotfiles_mise_overlay_config
-  when: dotfiles_private_enabled | bool
 
-- name: Trust the linked private overlay mise config
-  ansible.builtin.command:
-    argv:
-      - "{{ ansible_facts['env']['HOME'] }}/.local/bin/mise"
-      - trust
-      - "{{ dotfiles_stow_target }}/.config/mise/config.local.toml"
-  args:
-    chdir: "{{ dotfiles_stow_target }}"
+- name: Install tools only from managed mise configurations
+  vars:
+    mise_dir: "{{ dotfiles_stow_target }}/.config/mise"
+    mise: "{{ ansible_facts['env']['HOME'] }}/.local/bin/mise"
+    shared_config: "{{ mise_dir }}/config.toml"
+    local_config: "{{ mise_dir }}/config.local.toml"
   when:
-    - dotfiles_private_enabled | bool
-    - dotfiles_mise_overlay_config.stat.exists
-  changed_when: false
+    - not ansible_check_mode
+    - dotfiles_mise_config.stat.exists
+    - shared_config | realpath == (dotfiles_repo_path ~ '/mise/.config/mise/config.toml') | realpath
+    - >-
+      not dotfiles_mise_overlay_config.stat.exists or
+      (dotfiles_private_enabled | bool and
+       local_config | realpath == (dotfiles_private_path ~ '/.config/mise/config.local.toml') | realpath)
   environment:
-    MISE_CONFIG_DIR: "{{ dotfiles_stow_target }}/.config/mise"
+    MISE_CONFIG_DIR: "{{ mise_dir }}"
+  block:
+    - name: Trust managed mise configurations
+      ansible.builtin.command:
+        argv: ["{{ mise }}", trust, "{{ item }}"]
+        chdir: "{{ dotfiles_stow_target }}"
+      loop: "{{ [shared_config] + ([local_config] if dotfiles_mise_overlay_config.stat.exists else []) }}"
+      changed_when: false
 
-- name: Install the configured tools with mise
-  ansible.builtin.command:
-    argv:
-      - "{{ ansible_facts['env']['HOME'] }}/.local/bin/mise"
-      - install
-  args:
-    chdir: "{{ dotfiles_stow_target }}"
-  register: dotfiles_mise_install
-  changed_when: false
-  failed_when: >-
-    dotfiles_mise_install.rc != 0
-    and not (
-      'rust@' in (dotfiles_mise_install.stderr | default(''))
-      and 'SIGILL' in (dotfiles_mise_install.stderr | default(''))
-    )
-  environment:
-    MISE_CONFIG_DIR: "{{ dotfiles_stow_target }}/.config/mise"
+    - name: Install the configured tools with mise
+      ansible.builtin.command:
+        argv: ["{{ mise }}", install]
+        chdir: "{{ dotfiles_stow_target }}"
+      register: dotfiles_mise_install
+      changed_when: >-
+        'all tools are installed' not in (dotfiles_mise_install.stdout ~ dotfiles_mise_install.stderr)
+        and dotfiles_mise_install.rc == 0
+      failed_when: >-
+        dotfiles_mise_install.rc != 0
+        and not ('rust@' in dotfiles_mise_install.stderr and 'SIGILL' in dotfiles_mise_install.stderr)
 
 - name: Warn when Rust installation hits the known Rustup SIGILL bug
   ansible.builtin.debug:
@@ -78,6 +84,7 @@
       but Rust is unavailable. Retry the Rust installation after Rustup 1.29.3
       or newer is available.
   when:
+    - dotfiles_mise_install is not skipped
     - dotfiles_mise_install.rc != 0
     - "'rust@' in (dotfiles_mise_install.stderr | default(''))"
     - "'SIGILL' in (dotfiles_mise_install.stderr | default(''))"

@@ -1,20 +1,10 @@
 ---
-- name: Install snapd when Snap apps are enabled
-  become: true
-  ansible.builtin.apt:
-    name: snapd
-    state: present
-    update_cache: true
-    cache_valid_time: 3600
-  when: dotfiles_install_snap_apps | bool
-
 - name: Start the Snap socket
   become: true
   ansible.builtin.systemd_service:
     name: snapd.socket
     state: started
     enabled: true
-  when: dotfiles_install_snap_apps | bool
 
 - name: Wait for Snap to finish initialization
   become: true
@@ -25,14 +15,12 @@
       - system
       - seed.loaded
   changed_when: false
-  when: dotfiles_install_snap_apps | bool
 
 - name: Read Ubuntu Snap package manifests
   ansible.builtin.include_tasks: "{{ dotfiles_repo_path }}/ansible/roles/packages/tasks/manifest.yml"
   vars:
     dotfiles_manifest_name: snap-packages.txt
     dotfiles_manifest_result: dotfiles_ubuntu_snaps
-  when: dotfiles_install_snap_apps | bool
 
 - name: Install missing Ubuntu Snaps
   become: true
@@ -41,4 +29,3 @@
     classic: "{{ '--classic' in item.split() }}"
     state: present
   loop: "{{ dotfiles_ubuntu_snaps | default([]) }}"
-  when: dotfiles_install_snap_apps | bool

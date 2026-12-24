@@ -5,34 +5,11 @@
     dotfiles_manifest_name: dnf-packages.txt
     dotfiles_manifest_result: dotfiles_dnf_packages_all
 
-- name: Select Fedora packages for optional Flatpak installation
+- name: Select supported Fedora packages
+  vars:
+    excluded: >-
+      {{ dotfiles_fedora_skip_packages + ['sesh']
+         + ([] if dotfiles_install_flatpak_apps | bool else ['flatpak'])
+         + ([] if ansible_facts['architecture'] == 'x86_64' else ['google-chrome-stable']) }}
   ansible.builtin.set_fact:
-    dotfiles_dnf_packages: >-
-      {{
-        dotfiles_dnf_packages_all
-        | reject('equalto', 'flatpak')
-        | list
-        if not dotfiles_install_flatpak_apps | bool
-        else dotfiles_dnf_packages_all
-      }}
-
-- name: Exclude explicitly skipped Fedora packages
-  ansible.builtin.set_fact:
-    dotfiles_dnf_packages: >-
-      {{
-        dotfiles_dnf_packages
-        | reject('in', dotfiles_fedora_skip_packages)
-        | reject('equalto', 'sesh')
-        | list
-      }}
-
-- name: Select Fedora packages for this architecture
-  ansible.builtin.set_fact:
-    dotfiles_dnf_packages: >-
-      {{
-        dotfiles_dnf_packages
-        | reject('equalto', 'google-chrome-stable')
-        | list
-        if ansible_facts['architecture'] != 'x86_64'
-        else dotfiles_dnf_packages
-      }}
+    dotfiles_dnf_packages: "{{ dotfiles_dnf_packages_all | reject('in', excluded) | list }}"

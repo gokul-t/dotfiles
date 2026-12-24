@@ -22,6 +22,7 @@
     label: "{{ item.key }}"
   register: dotfiles_gnome_overlay_current
   changed_when: false
+  check_mode: false
 
 - name: Apply private GNOME preferences
   ansible.builtin.command:

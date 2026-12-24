@@ -38,17 +38,17 @@
   changed_when: true
 
 - name: Apply private GNOME preferences
-  ansible.builtin.include_tasks: gnome-overlay.yml
+  ansible.builtin.import_tasks: gnome-overlay.yml
   when:
     - dotfiles_private_enabled | bool
     - ansible_facts['env']['DESKTOP_SESSION'] | default('') | lower == 'gnome'
 
 - name: Select private extension preference overrides
-  ansible.builtin.include_tasks: gnome-extension-overrides.yml
+  ansible.builtin.import_tasks: gnome-extension-overrides.yml
   when: ansible_facts['env']['DESKTOP_SESSION'] | default('') | lower == 'gnome'
 
 - name: Restore GNOME extension preferences
-  ansible.builtin.include_tasks: gnome-extension-prefs.yml
+  ansible.builtin.import_tasks: gnome-extension-prefs.yml
   vars:
     dotfiles_gnome_extension_prefs_dir: "{{ role_path }}/files/gnome-extensions"
   when: ansible_facts['env']['DESKTOP_SESSION'] | default('') | lower == 'gnome'

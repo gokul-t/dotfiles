@@ -6,49 +6,146 @@
     recurse: false
   register: dotfiles_stow_directories
 
-- name: Create Stow target directory
-  ansible.builtin.file:
-    path: "{{ dotfiles_stow_target }}"
-    state: directory
-    mode: "0755"
-
 - name: Select dotfile packages to link
   ansible.builtin.set_fact:
     dotfiles_stow_selected: >-
       {{
-        (dotfiles_stow_packages if dotfiles_stow_packages | length > 0
-         else dotfiles_profile_stow_packages)
-        | union([dotfiles_private_profile] if dotfiles_private_enabled | bool else [])
-        | difference(dotfiles_stow_skip_packages)
+        ((dotfiles_stow_packages or dotfiles_profile_stow_packages)
+         + ([dotfiles_private_profile] if dotfiles_private_enabled | bool else []))
+        | unique(case_sensitive=true)
+        | reject('in', dotfiles_stow_skip_packages)
         | list
       }}
 
 - name: Validate selected dotfile packages
   ansible.builtin.assert:
     that:
+      - not item.startswith('-')
       - item in (dotfiles_stow_directories.files | map(attribute='path') | map('basename') | list)
     fail_msg: "Unknown dotfile package '{{ item }}': no such top-level directory."
     quiet: true
   loop: "{{ dotfiles_stow_selected }}"
 
-- name: Link selected dotfile packages with GNU Stow
-  ansible.builtin.command:
-    argv:
+- name: Prepare GNU Stow
+  when: dotfiles_stow_selected | length > 0
+  become: false
+  block:
+    - name: Verify the effective Stow user
+      ansible.builtin.command: id -u
+      check_mode: false
+      changed_when: false
+      register: stow_uid
+      failed_when: stow_uid.rc != 0 or stow_uid.stdout == '0' or stow_uid.stdout != ansible_facts['user_uid'] | string
+
+    - name: Check GNU Stow availability
+      ansible.builtin.command: stow --version
+      register: stow_version
+      check_mode: false
+      changed_when: false
+      failed_when: >-
+        stow_version.rc != 0 and not
+        (ansible_check_mode and 'No such file or directory' in (stow_version.msg | default('')))
+
+    - name: Inspect the target
+      ansible.builtin.stat:
+        path: "{{ dotfiles_stow_target }}"
+        follow: true
+      register: stow_target
+
+    - name: Require an accessible directory owned by the current account
+      ansible.builtin.assert:
+        that:
+          - stow_target.stat.isdir
+          - stow_target.stat.uid == ansible_facts['user_uid']
+          - stow_target.stat.writeable and stow_target.stat.executable
+      when: stow_target.stat.exists
+
+    - name: Create a missing target without changing existing permissions
+      ansible.builtin.file:
+        path: "{{ dotfiles_stow_target }}"
+        state: directory
+        mode: "0700"
+      when: not stow_target.stat.exists
+
+    - name: Explain incomplete Stow preview
+      ansible.builtin.debug:
+        msg: "Cannot simulate links until GNU Stow is installed and {{ dotfiles_stow_target }} exists."
+      when: ansible_check_mode and (stow_version.rc != 0 or not stow_target.stat.exists)
+
+- name: Plan and link dotfiles
+  become: false
+  when:
+    - dotfiles_stow_selected | length > 0
+    - not ansible_check_mode or (stow_version.rc == 0 and stow_target.stat.exists)
+  environment:
+    LC_ALL: C
+  vars:
+    stow_argv:
       - stow
       - --dir
       - "{{ dotfiles_repo_path }}"
       - --target
       - "{{ dotfiles_stow_target }}"
       - --stow
+      - --no-folding
       - --verbose=1
       - --ignore=\.DS_Store
-      - "{{ item }}"
-  loop: "{{ dotfiles_stow_selected }}"
-  register: dotfiles_stow_result
-  changed_when: "'LINK:' in ((dotfiles_stow_result.stdout | default('')) ~ (dotfiles_stow_result.stderr | default('')))"
-  failed_when:
-    - dotfiles_stow_result.rc != 0
-    - "'would cause conflicts:' not in (dotfiles_stow_result.stderr | default(''))"
+  block:
+    # Even --no-folding can split an existing directory link shared by two packages.
+    - name: Refuse plans that would unfold existing links
+      ansible.builtin.command:
+        argv: "{{ stow_argv + ['--simulate'] + dotfiles_stow_selected }}"
+      check_mode: false
+      register: stow_plan
+      vars:
+        plan_output: "{{ stow_plan.stdout ~ '\n' ~ stow_plan.stderr }}"
+      changed_when: >-
+        ansible_check_mode and stow_plan.rc == 0 and plan_output is search('(?m)^(LINK|MKDIR): ')
+      failed_when: >-
+        plan_output is search('(?m)^UNLINK:') or
+        (stow_plan.rc != 0 and not (stow_plan.rc == 1 and 'would cause conflicts:' in plan_output))
+
+    - name: Show combined preview including cross-package conflicts
+      ansible.builtin.debug:
+        msg: "{{ stow_plan.stdout_lines + stow_plan.stderr_lines }}"
+      when: ansible_check_mode
+
+    - name: Apply a conflict-free plan in one invocation
+      ansible.builtin.command:
+        argv: "{{ stow_argv + dotfiles_stow_selected }}"
+      register: stow_apply
+      changed_when: >-
+        (stow_apply.stdout ~ '\n' ~ stow_apply.stderr) is search('(?m)^(LINK|MKDIR): ')
+      when: not ansible_check_mode and stow_plan.rc == 0
+
+    - name: Preview packages individually when the combined plan conflicts
+      ansible.builtin.command:
+        argv: "{{ stow_argv + ['--simulate', item] }}"
+      check_mode: false
+      loop: "{{ dotfiles_stow_selected if stow_plan.rc | default(0) != 0 else [] }}"
+      register: dotfiles_stow_result
+      vars:
+        output: "{{ dotfiles_stow_result.stdout ~ '\n' ~ dotfiles_stow_result.stderr }}"
+      changed_when: >-
+        ansible_check_mode and dotfiles_stow_result.rc == 0 and output is search('(?m)^(LINK|MKDIR): ')
+      failed_when: >-
+        output is search('(?m)^UNLINK:') or
+        (dotfiles_stow_result.rc != 0 and not
+         (dotfiles_stow_result.rc == 1 and 'would cause conflicts:' in output))
+
+    - name: Apply individually viable packages in selection order
+      ansible.builtin.command:
+        argv: "{{ stow_argv + [item] }}"
+      loop: "{{ dotfiles_stow_result.results | default([]) | selectattr('rc', 'eq', 0) | map(attribute='item') | list }}"
+      when: not ansible_check_mode
+      register: stow_single
+      vars:
+        output: "{{ stow_single.stdout ~ '\n' ~ stow_single.stderr }}"
+      changed_when: >-
+        stow_single.rc == 0 and output is search('(?m)^(LINK|MKDIR): ')
+      failed_when: >-
+        stow_single.rc != 0 and not
+        (stow_single.rc == 1 and 'would cause conflicts:' in output)
 
 - name: Warn about dotfile packages with existing-file conflicts
   ansible.builtin.debug:
@@ -57,15 +154,15 @@
       Existing files were left untouched. Resolve these conflicts and rerun
       setup to link this package:
       {{ item.stderr | trim }}
-  loop: "{{ dotfiles_stow_result.results | selectattr('rc', 'ne', 0) | list }}"
+  loop: >-
+    {{ ((dotfiles_stow_result.results | default([])) + (stow_single.results | default([])))
+       | selectattr('rc', 'defined') | rejectattr('rc', 'eq', 0) | list }}
   loop_control:
     label: "{{ item.item }}"
 
 - name: Fail when strict mode finds Stow conflicts
   ansible.builtin.fail:
-    msg: >-
-      Stow conflicts in: {{ dotfiles_stow_result.results
-      | selectattr('rc', 'ne', 0) | map(attribute='item') | join(', ') }}
+    msg: "Stow conflicts: {{ stow_plan.stderr | default('') }}"
   when:
     - dotfiles_stow_strict | bool
-    - dotfiles_stow_result.results | selectattr('rc', 'ne', 0) | list | length > 0
+    - stow_plan.rc | default(0) != 0

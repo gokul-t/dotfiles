@@ -35,3 +35,4 @@
       - -f
       - "{{ ansible_facts['env']['HOME'] }}/.local/share/fonts"
   when: dotfiles_meslo_font_install.changed | default(false)
+  changed_when: true

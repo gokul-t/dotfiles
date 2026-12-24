@@ -20,7 +20,7 @@
     current_version: >-
       {{ (item.stdout | regex_findall('(?m)^settings-version=([0-9]+)$') | first | default('0')) | int }}
     snapshot_version: >-
-      {{ (lookup('file', snapshot_path)
+      {{ (lookup('ansible.builtin.file', snapshot_path)
           | regex_findall('(?m)^settings-version=([0-9]+)$') | first | default('0')) | int }}
   loop: "{{ dotfiles_gnome_extension_prefs_current.results }}"
   loop_control:
@@ -49,7 +49,7 @@
     - item.item not in dotfiles_gnome_newer_extension_prefs
     - >-
       (item.stdout | trim) !=
-      (lookup('file', snapshot_path) | trim)
+      (lookup('ansible.builtin.file', snapshot_path) | trim)
   changed_when: true
 
 - name: Load the managed extension preferences
@@ -59,7 +59,7 @@
       {{ (dotfiles_gnome_extension_prefs_overrides | default({})).get(
            item.item, dotfiles_gnome_extension_prefs_dir ~ '/' ~ item.item ~ '.dconf') }}
   args:
-    stdin: "{{ lookup('file', snapshot_path) }}"
+    stdin: "{{ lookup('ansible.builtin.file', snapshot_path) }}"
   loop: "{{ dotfiles_gnome_extension_prefs_current.results }}"
   loop_control:
     label: "{{ item.item }}"
@@ -67,5 +67,5 @@
     - item.item not in dotfiles_gnome_newer_extension_prefs
     - >-
       (item.stdout | trim) !=
-      (lookup('file', snapshot_path) | trim)
+      (lookup('ansible.builtin.file', snapshot_path) | trim)
   changed_when: true

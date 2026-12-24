@@ -28,8 +28,39 @@ grep -Eq 'changed=[1-9]' "$work/first.log" || fail "first run did not report cha
 run_stow "$work/default" "${default_args[@]}" | tee "$work/second.log"
 grep -Eq 'changed=0' "$work/second.log" || fail "second run reported changes"
 
-# Explicit personal selection links the overlay when it is available.
-if [[ -f "$repo_root/personal/ansible/packages/Brewfile" ]]; then
+mkdir -m 700 "$work/preview"
+preview_args=(-e '{"dotfiles_stow_packages":["nvim"]}')
+run_stow "$work/preview" "${preview_args[@]}" --check --diff >"$work/preview.log"
+grep -Eq 'changed=[1-9]' "$work/preview.log" || fail "preview missed new links"
+[[ -z "$(ls -A "$work/preview")" ]] || fail "preview wrote links"
+run_stow "$work/preview" "${preview_args[@]}" >/dev/null
+[[ ! -L "$work/preview/.config" && ! -L "$work/preview/.config/nvim" ]] || fail "folded config directory"
+[[ -L "$work/preview/.config/nvim/init.lua" && "$work/preview/.config/nvim/init.lua" -ef nvim/.config/nvim/init.lua ]] || fail "missing nvim leaf"
+[[ "$(ls -ld "$work/preview" | cut -c1-10)" == drwx------ ]] || fail "target permissions changed"
+run_stow "$work/absent" "${default_args[@]}" --check --diff >"$work/absent.log"
+grep -q 'Cannot simulate links' "$work/absent.log" || fail "missing target not reported"
+[[ ! -e "$work/absent" ]] || fail "preview created target"
+run_stow "$work/absent" "${default_args[@]}" >/dev/null
+[[ -L "$work/absent/.vimrc" ]] || fail "missing target not provisioned"
+
+mkdir -p "$work/folded" "$work/repo/a/.config/app" "$work/repo/b/.config/app"
+touch "$work/repo/a/.config/app/a" "$work/repo/b/.config/app/b"
+stow --dir "$work/repo" --target "$work/folded" --stow a
+if run_stow "$work/folded" -e "dotfiles_repo_path=$work/repo" \
+  -e '{"dotfiles_stow_packages":["a","b"]}' >"$work/folded.log" 2>&1; then
+  fail "accepted a plan that would unfold a legacy link"
+fi
+grep -q 'UNLINK:' "$work/folded.log" || fail "unexpected failure on a folded ancestor"
+[[ -L "$work/folded/.config" && ! -e "$work/repo/a/.config/app/b" ]] || fail "modified a folded tree"
+
+mkdir "$work/broken-bin"
+ln -s "$(type -P false)" "$work/broken-bin/stow"
+if PATH="$work/broken-bin:$PATH" run_stow "$work/preview" "${default_args[@]}" --check >"$work/broken.log" 2>&1; then
+  fail "broken Stow was treated as a missing prerequisite or conflict"
+fi
+grep -q 'Check GNU Stow availability' "$work/broken.log" || fail "failed before checking Stow"
+
+if [[ "${DOTFILES_TEST_PRIVATE:-false}" == true && -f "$repo_root/personal/ansible/packages/Brewfile" ]]; then
   mkdir -p "$work/personal"
   run_stow "$work/personal" \
     -e '{"dotfiles_stow_packages":["vim","tmux"],"dotfiles_private_enabled":true,"dotfiles_private_profile":"personal"}' \
@@ -83,7 +114,7 @@ if command -v dbus-run-session >/dev/null && command -v dconf >/dev/null; then
     grep -Eq "changed=[1-9]" "$DOTFILES_GNOME_TEST_WORK/gnome-first.log"
     ansible-playbook -i ansible/inventory.ini ansible/containers/test-gnome.yml | tee "$DOTFILES_GNOME_TEST_WORK/gnome-second.log"
     grep -Eq "changed=0" "$DOTFILES_GNOME_TEST_WORK/gnome-second.log"
-    if [[ -f personal/ansible/gnome-settings.yml ]]; then
+    if [[ "${DOTFILES_TEST_PRIVATE:-false}" == true && -f personal/ansible/gnome-settings.yml ]]; then
       ansible-playbook -i ansible/inventory.ini ansible/containers/test-gnome.yml \
         -e "dotfiles_private_path=$PWD/personal" -e dotfiles_test_expected_from_overlay=true >/dev/null
     fi
@@ -93,7 +124,7 @@ if command -v dbus-run-session >/dev/null && command -v dconf >/dev/null; then
     grep -Eq "changed=0" "$DOTFILES_GNOME_TEST_WORK/gnome-prefs-second.log"
     ansible-playbook -i ansible/inventory.ini ansible/containers/test-gnome-prefs.yml \
       -e dotfiles_private_enabled=false >/dev/null
-    if [[ -f personal/ansible/gnome-extensions/blur-my-shell.dconf ]]; then
+    if [[ "${DOTFILES_TEST_PRIVATE:-false}" == true && -f personal/ansible/gnome-extensions/blur-my-shell.dconf ]]; then
       ansible-playbook -i ansible/inventory.ini ansible/containers/test-gnome-personal-prefs.yml \
         | tee "$DOTFILES_GNOME_TEST_WORK/gnome-personal-prefs-first.log"
       grep -Eq "changed=[1-9]" "$DOTFILES_GNOME_TEST_WORK/gnome-personal-prefs-first.log"
@@ -123,7 +154,10 @@ run_stow "$work/unknown" -e '{"dotfiles_stow_packages":["vim"],"dotfiles_stow_sk
 # Conflicts preserve files and fail only in strict mode.
 mkdir -p "$work/conflict"
 printf 'local\n' > "$work/conflict/.vimrc"
-run_stow "$work/conflict" -e '{"dotfiles_stow_packages":["vim"],"dotfiles_private_enabled":false}' >/dev/null
+run_stow "$work/conflict" "${default_args[@]}" >/dev/null
+[[ -L "$work/conflict/.tmux.conf" ]] || fail "one conflict blocked unrelated packages"
+run_stow "$work/conflict" "${default_args[@]}" --check >"$work/conflict.log"
+grep -Eq 'changed=0' "$work/conflict.log" || fail "conflict reported a change"
 [[ ! -L "$work/conflict/.vimrc" && "$(cat "$work/conflict/.vimrc")" == local ]] || fail "conflicting file overwritten"
 if run_stow "$work/conflict" -e '{"dotfiles_stow_packages":["vim"],"dotfiles_private_enabled":false,"dotfiles_stow_strict":true}' >/dev/null 2>&1; then
   fail "strict mode did not fail"
@@ -159,7 +193,7 @@ run_stow "$work/work-no-mise" \
 
 # Work missing submodule fails.
 mkdir -p "$work/work-missing"
-missing_path="${work}/absent"
+missing_path="${work}/missing-overlay"
 if run_stow "$work/work-missing" \
   -e '{"dotfiles_stow_packages":["vim"],"dotfiles_private_enabled":true,"dotfiles_private_profile":"work"}' \
   -e "dotfiles_repo_path=$work/work-repo" \

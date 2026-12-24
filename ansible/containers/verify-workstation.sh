@@ -4,7 +4,10 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 target=/tmp/dotfiles-test-home
 
-for rel in .zshrc .zshenv .tmux.conf .config/nvim bin/sesh-session-picker; do
+[[ "$EUID" != 0 && -O "$target" && ! -L "$target/.config" && ! -L "$target/.config/nvim" ]]
+[[ -z "$(find "$target" "$HOME" ! -user "$(id -un)" -print -quit)" ]]
+for rel in .zshrc .zshenv .tmux.conf .config/nvim/init.lua bin/sesh-session; do
+  [[ -L "$target/$rel" ]]
   resolved="$(readlink -f "$target/$rel")"
   case "$resolved" in
     "$repo_root"/*) ;;

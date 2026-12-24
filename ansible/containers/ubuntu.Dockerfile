@@ -15,13 +15,18 @@ RUN apt-get update \
       stow \
       unzip
 
+RUN useradd -m -s /bin/bash dotuser \
+    && echo "dotuser ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/dotuser \
+    && chmod 0440 /etc/sudoers.d/dotuser
+
 WORKDIR /workspace
-COPY . /workspace
+COPY --chown=dotuser:dotuser . /workspace
 
 RUN ansible-galaxy collection install -r ansible/requirements.yml -p /usr/share/ansible/collections
 
 ENV DOTFILES_ANSIBLE_EXTRA_VARS='{"dotfiles_install_snap_apps":false,"dotfiles_install_linuxbrew_packages":false,"dotfiles_private_enabled":false,"dotfiles_ubuntu_skip_packages":["adb","google-chrome-stable","gnome-shell-extension-manager","gnome-shell-extensions","gnome-tweaks","syncthing","vlc"],"dotfiles_stow_target":"/tmp/dotfiles-test-home"}'
 
-ENV DOTFILES_POST_CHECK=ansible/containers/verify-workstation.sh
+USER dotuser
+ENV HOME=/home/dotuser DOTFILES_POST_CHECK=ansible/containers/verify-workstation.sh
 
 CMD ["bash", "ansible/containers/test-provisioning.sh"]

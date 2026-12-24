@@ -2,7 +2,7 @@
 - name: Install Ubuntu packages
   become: true
   ansible.builtin.apt:
-    name: "{{ dotfiles_ubuntu_packages }}"
+    name: "{{ dotfiles_ubuntu_packages + (['snapd'] if dotfiles_install_snap_apps | bool else []) }}"
     state: present
     update_cache: true
     cache_valid_time: 3600

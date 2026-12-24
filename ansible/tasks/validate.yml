@@ -1,4 +1,12 @@
 ---
+- name: Require the unprivileged local account
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['user_uid'] | int != 0
+      - ansible_facts['user_uid'] | string == lookup('ansible.builtin.pipe', 'id -u')
+      - not (ansible_become | default(false) | bool)
+    fail_msg: Run the playbook as your regular user without global privilege escalation.
+
 - name: Validate profile
   ansible.builtin.assert:
     that:
@@ -6,14 +14,9 @@
     fail_msg: "Invalid profile. Supported profiles are: default, server, personal, work."
   tags: [always]
 
-- name: Resolve base profile for workstation-based profiles
-  ansible.builtin.set_fact:
-    dotfiles_base_profile: "{{ 'server' if dotfiles_profile == 'server' else 'default' }}"
-  tags: [always]
-
 - name: Load profile defaults
   ansible.builtin.include_vars:
-    file: "profiles/{{ dotfiles_base_profile }}.yml"
+    file: "profiles/{{ 'server' if dotfiles_profile == 'server' else 'default' }}.yml"
   tags: [always]
 
 - name: Disable Snap by default outside Ubuntu

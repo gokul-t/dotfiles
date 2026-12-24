@@ -36,7 +36,7 @@
       - -Uvh
       - "/tmp/rpmfusion-{{ item }}-release-{{ ansible_facts['distribution_version'] }}.noarch.rpm"
   loop: "{{ dotfiles_rpmfusion_missing }}"
-
+  changed_when: true
 
 - name: Select Fedora package manifests
   ansible.builtin.import_tasks: package-manifests.yml

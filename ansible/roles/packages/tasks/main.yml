@@ -1,9 +1,12 @@
 ---
 - name: Install Fedora packages
   ansible.builtin.include_tasks:
-    file: fedora.yml
+    file: "fedora/{{ fedora_task }}.yml"
     apply:
       tags: [packages]
+  loop: [repos, packages, apps, fonts]
+  loop_control:
+    loop_var: fedora_task
   when:
     - dotfiles_profile in ["default", "personal", "work"]
     - ansible_facts['distribution'] == "Fedora"
@@ -11,9 +14,12 @@
 
 - name: Install apt-family packages
   ansible.builtin.include_tasks:
-    file: ubuntu.yml
+    file: "ubuntu/{{ apt_task }}.yml"
     apply:
       tags: [packages]
+  loop: "{{ ['repos', 'packages'] + (['apps'] if dotfiles_install_snap_apps | bool else []) }}"
+  loop_control:
+    loop_var: apt_task
   when:
     - dotfiles_profile in ["default", "personal", "work"]
     - ansible_facts['os_family'] == "Debian"
@@ -39,10 +45,18 @@
 
 - name: Install Linuxbrew CLI packages
   ansible.builtin.include_tasks:
-    file: linuxbrew.yml
+    file: bundle.yml
     apply:
       tags: [packages]
+  loop: >-
+    {{ [dotfiles_repo_path ~ '/ansible/packages/Brewfile.linux']
+       + ([dotfiles_private_path ~ '/ansible/packages/Brewfile.linux']
+          if dotfiles_private_enabled | bool and 'Brewfile.linux' in (dotfiles_private_package_manifests | default([]))
+          else []) }}
+  loop_control:
+    loop_var: brewfile
   when:
     - dotfiles_profile in ["default", "personal", "work"]
     - ansible_facts['distribution'] == "Fedora" or ansible_facts['os_family'] == "Debian"
+    - dotfiles_install_linuxbrew_packages | bool
   tags: [packages]

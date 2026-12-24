@@ -6,12 +6,6 @@
     depth: 1
     update: false
 
-- name: Create Oh My Zsh plugin directory
-  ansible.builtin.file:
-    path: "{{ ansible_facts['env']['HOME'] }}/.oh-my-zsh/custom/plugins"
-    state: directory
-    mode: "0755"
-
 - name: Install configured Zsh plugins
   ansible.builtin.git:
     repo: "{{ item.repo }}"
@@ -40,32 +34,34 @@
     depth: 1
     update: false
 
-- name: Create the user-local binary directory
-  ansible.builtin.file:
-    path: "{{ ansible_facts['env']['HOME'] }}/.local/bin"
-    state: directory
-    mode: "0755"
-
 - name: Install mise and configured runtimes
   ansible.builtin.import_tasks: mise.yml
 
 - name: Install Fabric Zsh completion for the personal profile
-  ansible.builtin.include_tasks: fabric-completion.yml
+  ansible.builtin.import_tasks: fabric-completion.yml
   when:
     - dotfiles_profile == "personal"
     - dotfiles_private_enabled | bool
 
 - name: Configure GNOME Shell user settings
-  ansible.builtin.include_tasks: gnome.yml
+  ansible.builtin.include_tasks:
+    file: gnome.yml
+    apply:
+      tags: [tools]
+  when: ansible_facts['env']['DESKTOP_SESSION'] | default('') | lower == 'gnome'
 
 - name: Find the installed Zsh executable
   ansible.builtin.shell: command -v zsh
   register: dotfiles_zsh_path
   changed_when: false
+  check_mode: false
+  failed_when: dotfiles_zsh_path.rc != 0 and not ansible_check_mode
 
 - name: Set Zsh as the current user's login shell
   become: true
   ansible.builtin.user:
     name: "{{ ansible_facts['user_id'] }}"
     shell: "{{ dotfiles_zsh_path.stdout }}"
-  when: (ansible_facts['user_shell'] | default('')) | basename != (dotfiles_zsh_path.stdout | basename)
+  when:
+    - dotfiles_zsh_path.rc == 0
+    - (ansible_facts['user_shell'] | default('')) | basename != (dotfiles_zsh_path.stdout | basename)

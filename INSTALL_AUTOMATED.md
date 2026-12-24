@@ -90,11 +90,38 @@ For optional Toshy installation, follow its
 
 ## Testing
 
+Preview links as your regular user in an existing disposable directory:
+
+```sh
+target=$(mktemp -d)
+ansible-playbook -i ansible/inventory.ini ansible/site.yml --tags stow \
+  -e "dotfiles_stow_target=$target" --check --diff
+```
+
+Stow's `--simulate` output is the preview, not a file diff. If Stow or the
+target is missing, the preview is incomplete. A real run creates a missing
+target without changing permissions on an existing one. Without `--tags stow`,
+other tasks still use your actual home; test full provisioning in containers.
+Existing files are preserved. Conflicting packages are skipped independently;
+`-e dotfiles_stow_strict=true` reports failure after processing other packages.
+
+New links use `--no-folding`. If a plan would split an existing directory
+symlink, provisioning stops before applying it. To migrate deliberately,
+back up the linked tree including untracked runtime files, verify the symlink's
+destination and review `stow --simulate --verbose=1 --no-folding` with the
+same explicit `--dir`, `--target` and packages. Only after review, move the
+directory **symlink itself** aside (no trailing slash), rerun provisioning for
+all packages sharing that directory and verify the resulting leaf links.
+Never delete the linked directory or use `--adopt` to resolve conflicts.
+
 ```sh
 bash ansible/containers/test-stow.sh
 
 docker build -f ansible/containers/fedora.Dockerfile -t dotfiles-test:fedora .
 docker run --rm dotfiles-test:fedora
 ```
+
+The selection suite uses fixture overlays by default. Set `DOTFILES_TEST_PRIVATE=true`
+only to include a locally initialized personal overlay.
 
 See [INSTALL_MANUAL.md](INSTALL_MANUAL.md) for the individual setup steps.
