@@ -60,7 +60,7 @@ sudo apt install $(grep -v '^#' ~/.dotfiles/ansible/packages/apt-packages.txt | 
 brew bundle --file ~/.dotfiles/ansible/packages/Brewfile.linux
 ```
 
-Install Linuxbrew separately before running its Brewfile. Linuxbrew owns `ghq`, `lazygit`, `sesh`, `uv`, and `worktrunk` on supported Linux systems; those packages are excluded from the native package manifests. Without Linuxbrew, install them separately. See [INSTALL_AUTOMATED.md](INSTALL_AUTOMATED.md#linux-tool-migration) for existing installations.
+Install Linuxbrew separately before running its Brewfile. Linuxbrew owns `ghq`, `lazygit`, `sesh`, `uv`, and `worktrunk` on supported Linux systems; those packages are excluded from the native package manifests. Without Linuxbrew, install them separately.
 
 **macOS:**
 

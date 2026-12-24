@@ -85,21 +85,6 @@ GNOME extensions must be installed and enabled manually; managed extension
 preferences are still restored in a GNOME session. Favorites are left unchanged
 unless explicitly configured. See [INSTALL_MANUAL.md](INSTALL_MANUAL.md).
 
-## Linux tool migration
-
-Linuxbrew now installs `sesh` as well as `ghq`, `lazygit`, `uv`, and
-`worktrunk`. If Linuxbrew is disabled, install `sesh` separately. On an
-existing system, older copies may take precedence on `PATH`; inspect
-`type -a sesh` and remove an obsolete copy only after reviewing it.
-
-Normal provisioning no longer removes old installations. After installing and
-verifying the Linuxbrew tools, you can explicitly remove native `lazygit` and
-`uv`, user-local `uv`/`uvx`, and the four older mise-managed tools with:
-
-```sh
-ansible-playbook -i ansible/inventory.ini ansible/migrate-linuxbrew.yml --ask-become-pass
-```
-
 For optional Toshy installation, follow its
 [requirements and installation guide](https://github.com/RedBearAK/Toshy#requirements).
 
