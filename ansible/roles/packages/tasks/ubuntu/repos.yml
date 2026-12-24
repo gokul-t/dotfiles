@@ -13,6 +13,15 @@
   ansible.builtin.set_fact:
     dotfiles_ubuntu_packages: "{{ dotfiles_ubuntu_packages_all | reject('in', excluded) | list }}"
 
+- name: Install GPG support for APT repositories
+  become: true
+  ansible.builtin.apt:
+    name: gnupg
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  when: dotfiles_ubuntu_packages | intersect(['google-chrome-stable', 'eza']) | length > 0
+
 - name: Prepare the APT keyring directory for third-party repositories
   become: true
   ansible.builtin.file:
