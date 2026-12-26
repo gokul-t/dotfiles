@@ -35,6 +35,8 @@
       ansible.builtin.assert:
         that:
           - "('fixture-snap --classic' in dotfiles_test_snaps) == (dotfiles_private_enabled | bool)"
+          - "'starship' not in dotfiles_test_snaps"
+          - "'yazi --classic' not in dotfiles_test_snaps"
 
     - name: Select Ubuntu packages
       ansible.builtin.include_tasks: ../roles/packages/tasks/ubuntu/repos.yml

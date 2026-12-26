@@ -1,5 +1,8 @@
 brew "ghq"
 brew "lazygit"
+brew "resvg"
 brew "sesh"
+brew "starship"
 brew "uv"
 brew "worktrunk"
+brew "yazi"

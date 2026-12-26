@@ -28,6 +28,8 @@
         that:
           - "'sesh' not in dotfiles_dnf_packages"
           - "'tmux-sesh' not in dotfiles_dnf_packages"
+          - "'starship' not in dotfiles_dnf_packages"
+          - "'yazi' not in dotfiles_dnf_packages"
           - "'tree' not in dotfiles_dnf_packages"
           - "('fixture-personal-package' in dotfiles_dnf_packages) == (dotfiles_private_enabled | bool)"
           - "('flatpak' in dotfiles_dnf_packages) == (dotfiles_install_flatpak_apps | bool)"

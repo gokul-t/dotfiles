@@ -37,8 +37,6 @@ fd-find
 bat
 gh
 git-delta
-yazi
-starship
 btop
 jq
 tree

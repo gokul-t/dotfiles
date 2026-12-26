@@ -7,12 +7,8 @@ dotfiles_install_snap_apps: true
 dotfiles_install_linuxbrew_packages: true
 dotfiles_fedora_skip_packages: []
 dotfiles_fedora_copr_repos:
-  - package: starship
-    repo: atim/starship
   - package: ghostty
     repo: scottames/ghostty
-  - package: yazi
-    repo: lihaohong/yazi
   - package: fedy
     repo: kwizart/fedy
 dotfiles_ubuntu_skip_packages: []
