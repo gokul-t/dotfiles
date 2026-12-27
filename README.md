@@ -19,6 +19,8 @@ Neovim (LazyVim), tmux, Ghostty, Zsh, Starship, Sesh, mise, fzf, ripgrep, zoxide
 
 ## Keys
 
+- Vim shares LazyVim's space leader, wrapped-line movement, split navigation and resizing, buffer and tab shortcuts, common toggles, and centered scrolling/search and visual `<leader>P` paste. Vim's `<C-h/j/k/l>` stays within Vim rather than crossing tmux panes.
+- Vim remains plugin-free for servers; LazyVim's picker, LSP, debugging, and formatter are not replicated. Its simple insert-mode pairs remain available.
 - `prefix + I`: install tmux plugins
 - `prefix + r`: reload tmux
 - `prefix + T`: session picker
