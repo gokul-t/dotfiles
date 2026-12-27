@@ -1,3 +1,4 @@
 {
-  "model": "auto"
+  "model": "auto",
+  "editorMode": "vim"
 }

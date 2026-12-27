@@ -65,3 +65,11 @@ end, { desc = "next and center" })
 vim.keymap.set("n", "N", function()
   move_and_center("N", "zzzv")
 end, { desc = "previous and center" })
+
+for _, pair in ipairs({ "()", "{}", "[]", "''", '""', "``" }) do
+  local opening = pair:sub(1, 1)
+  vim.keymap.set("i", opening, pair .. "<Esc>hli", {
+    noremap = true,
+    desc = "Insert " .. pair .. " and place the cursor between",
+  })
+end
