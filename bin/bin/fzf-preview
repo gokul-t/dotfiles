@@ -1,0 +1,32 @@
+#!/bin/sh
+
+f=${1-}
+case $f in
+  -*) f=./$f ;;
+esac
+[ -e "$f" ] || exit 0
+
+if [ -d "$f" ]; then
+  if command -v eza >/dev/null 2>&1; then
+    eza --icons --tree --level=2 --color=always "$f"
+  else
+    ls -la "$f"
+  fi
+else
+  case $(file --mime-type -b "$f" 2>/dev/null) in
+    text/*|application/json|application/xml|application/x-shellscript|inode/x-empty)
+      if command -v bat >/dev/null 2>&1; then
+        bat --color=always --style=numbers --line-range=:300 "$f"
+      else
+        sed -n '1,300p' "$f"
+      fi ;;
+    application/pdf)
+      if command -v pdftotext >/dev/null 2>&1; then
+        pdftotext -f 1 -l 3 "$f" -
+      else
+        file -b "$f"
+      fi ;;
+    *)
+      file -b "$f" ;;
+  esac
+fi

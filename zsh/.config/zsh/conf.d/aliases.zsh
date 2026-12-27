@@ -15,36 +15,9 @@ if command -v bat >/dev/null 2>&1; then
   alias cat="bat --paging=never"
 fi
 
-# Shared fzf previewer for the pickers below. fzf runs this through a shell, so
-# it stays POSIX and falls back when bat/eza/pdftotext are missing.
-typeset -g _fzf_preview='
-  f={}
-  [ -e "$f" ] || exit 0
-  if [ -d "$f" ]; then
-    if command -v eza >/dev/null 2>&1; then
-      eza --icons --tree --level=2 --color=always "$f"
-    else
-      ls -la "$f"
-    fi
-  else
-    case $(file --mime-type -b "$f" 2>/dev/null) in
-      text/*|application/json|application/xml|application/x-shellscript|inode/x-empty)
-        if command -v bat >/dev/null 2>&1; then
-          bat --color=always --style=numbers --line-range=:300 "$f"
-        else
-          sed -n "1,300p" "$f"
-        fi ;;
-      application/pdf)
-        if command -v pdftotext >/dev/null 2>&1; then
-          pdftotext -f 1 -l 3 "$f" -
-        else
-          file -b "$f"
-        fi ;;
-      *)
-        file -b "$f" ;;
-    esac
-  fi
-'
+# Shared fzf previewer for the pickers below. The bin package stows it in ~/bin
+# so it can also be used directly outside fzf.
+typeset -g _fzf_preview='fzf-preview {}'
 
 # Give fzf's built-in widgets the same preview, so Alt+C (cd) and Ctrl+T (file
 # pick) behave like `o`/`editv`. These are env strings parsed by fzf, hence the

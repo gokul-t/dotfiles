@@ -6,6 +6,7 @@ path = "~/.dotfiles"
 icon = "🏠"
 startup_command = "nvim ./README.md"
 windows = [ "main & sub", "ai" ]
+alias = "dot"
 
 [[session]]
 name = "Notes 📓"
@@ -13,6 +14,7 @@ path = "~/Documents/notes"
 startup_command = "nvim ./inbox.md"
 icon = "📓"
 windows = [ "shell", "ai"]
+alias = "not"
 
 [[session]]
 name = "Downloads 📥"
@@ -20,6 +22,7 @@ path = "~/Downloads"
 icon = "📥"
 startup_command = "ll"
 windows = [ "files"]
+alias = "down"
 
 [[wildcard]]
 pattern = "~/Developer/*/*/*"
