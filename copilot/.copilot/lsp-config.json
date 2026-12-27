@@ -1,0 +1,59 @@
+{
+  "lspServers": {
+    "jdtls": {
+      "command": "bash",
+      "args": ["-c", "exec \"$HOME/.local/share/nvim/mason/bin/jdtls\""],
+      "fileExtensions": { ".java": "java" }
+    },
+    "cucumber": {
+      "command": "bash",
+      "args": ["-c", "exec \"$HOME/.local/share/nvim/mason/bin/cucumber-language-server\" --stdio"],
+      "fileExtensions": { ".feature": "gherkin" }
+    },
+    "gopls": {
+      "command": "bash",
+      "args": ["-c", "exec \"$HOME/.local/share/nvim/mason/bin/gopls\""],
+      "fileExtensions": { ".go": "go" }
+    },
+    "pyright": {
+      "command": "bash",
+      "args": ["-c", "exec \"$HOME/.local/share/nvim/mason/bin/pyright-langserver\" --stdio"],
+      "fileExtensions": { ".py": "python", ".pyi": "python" }
+    },
+    "lua": {
+      "command": "bash",
+      "args": ["-c", "exec \"$HOME/.local/share/nvim/mason/bin/lua-language-server\""],
+      "fileExtensions": { ".lua": "lua" }
+    },
+    "bash": {
+      "command": "bash",
+      "args": ["-c", "exec \"$HOME/.local/share/nvim/mason/bin/bash-language-server\" start"],
+      "fileExtensions": { ".sh": "shellscript", ".bash": "shellscript" }
+    },
+    "json": {
+      "command": "bash",
+      "args": ["-c", "exec \"$HOME/.local/share/nvim/mason/bin/vscode-json-language-server\" --stdio"],
+      "fileExtensions": { ".json": "json", ".jsonc": "jsonc" }
+    },
+    "yaml": {
+      "command": "bash",
+      "args": ["-c", "exec \"$HOME/.local/share/nvim/mason/bin/yaml-language-server\" --stdio"],
+      "fileExtensions": { ".yaml": "yaml", ".yml": "yaml" }
+    },
+    "terraform": {
+      "command": "bash",
+      "args": ["-c", "exec \"$HOME/.local/share/nvim/mason/bin/terraform-ls\" serve"],
+      "fileExtensions": { ".tf": "terraform", ".tfvars": "terraform-vars" }
+    },
+    "toml": {
+      "command": "bash",
+      "args": ["-c", "exec \"$HOME/.local/share/nvim/mason/bin/taplo\" lsp stdio"],
+      "fileExtensions": { ".toml": "toml" }
+    },
+    "markdown": {
+      "command": "bash",
+      "args": ["-c", "exec \"$HOME/.local/share/nvim/mason/bin/marksman\" server"],
+      "fileExtensions": { ".md": "markdown", ".mdx": "markdown" }
+    }
+  }
+}
