@@ -22,6 +22,9 @@ mouse-hide-while-typing = true
 macos-option-as-alt = true
 shell-integration = zsh
 
+# Keep Ctrl+[ equivalent to Escape with extended keyboard protocols.
+keybind = ctrl+[=text:\x1b
+
 # Ergonomic scroll keys for TUIs that use PageUp/PageDown.
 keybind = ctrl+alt+u=csi:5~
 keybind = ctrl+alt+d=csi:6~
