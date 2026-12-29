@@ -45,8 +45,13 @@ export FZF_DEFAULT_OPTS=" \
 --color=bg+:#313244,bg:-1,spinner:#f5e0dc,hl:#f38ba8 \
 --color=fg:#cdd6f4,header:#f38ba8,info:#cba6f7,pointer:#f5e0dc \
 --color=marker:#b4befe,fg+:#cdd6f4,prompt:#cba6f7,hl+:#f38ba8 \
---color=selected-bg:#45475a \
 --color=border:#6c7086,label:#cdd6f4"
+
+# Older distro packages do not support selected-bg.
+if command -v fzf >/dev/null 2>&1 \
+  && printf 'test\n' | FZF_DEFAULT_OPTS= FZF_DEFAULT_OPTS_FILE= command fzf --color=selected-bg:#45475a --filter=test >/dev/null 2>&1; then
+  FZF_DEFAULT_OPTS="$FZF_DEFAULT_OPTS --color=selected-bg:#45475a"
+fi
 
 # eza reads theme.yml from this directory; pin it for Linux/macOS parity.
 export EZA_CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/eza"
