@@ -130,6 +130,6 @@ opens; update the shortcuts if the order differs.
 ## Troubleshooting
 
 - **Fonts**: install MesloLGS Nerd Font and select it in Ghostty.
-- **Tmux plugins**: ensure TPM is at `~/.tmux/plugins/tpm`, then run `tmux source-file ~/.tmux.conf` and press `prefix + I`.
+- **Tmux plugins**: ensure TPM is at `~/.tmux/plugins/tpm`, then run `tmux source-file ~/.tmux.conf` and press `prefix + I`. After installation, reload with `prefix + r` to apply the Catppuccin theme.
 - **Neovim**: run `:checkhealth` and check language servers with `:Mason`.
 - **Zsh plugins**: confirm they exist in `~/.oh-my-zsh/custom/plugins/`, then restart the shell.
