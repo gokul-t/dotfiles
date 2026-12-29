@@ -22,6 +22,8 @@ mouse-hide-while-typing = true
 macos-option-as-alt = true
 shell-integration = zsh
 
+keybind = ctrl+shift+x=close_surface
+
 # Keep Ctrl+[ equivalent to Escape with extended keyboard protocols.
 keybind = ctrl+[=text:\x1b
 
@@ -35,6 +37,6 @@ keybind = ctrl+alt+d=csi:6~
 keybind = cmd+ctrl+f=toggle_fullscreen
 keybind = chain=text:\x02C
 
-command = /bin/sh -l -c 'if [ "$(uname)" = Darwin ]; then PATH="/opt/homebrew/bin:$PATH"; fi; tmux attach-session || exec sesh connect "Notes 📓"'
+command = /bin/sh -l -c 'if [ "$(uname)" = Darwin ]; then PATH="/opt/homebrew/bin:$PATH"; fi; tmux attach-session || sesh connect "Notes 📓"; exec zsh -l'
 
 
