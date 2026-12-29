@@ -1,6 +1,7 @@
 #:schema https://mise.jdx.dev/schema/mise.json
 
 [settings]
+aqua.registries = [".config/mise/registry.yaml"]
 
 # Native package managers and Linuxbrew provide standalone CLI tools.
 [tools]

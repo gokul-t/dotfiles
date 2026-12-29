@@ -55,6 +55,7 @@
        local_config | realpath == (dotfiles_private_path ~ '/.config/mise/config.local.toml') | realpath)
   environment:
     MISE_CONFIG_DIR: "{{ mise_dir }}"
+    MISE_AQUA_REGISTRIES: "file://{{ mise_dir }}/registry.yaml"
   block:
     - name: Trust managed mise configurations
       ansible.builtin.command:
