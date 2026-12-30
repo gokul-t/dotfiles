@@ -21,23 +21,23 @@ dotfiles_private_profile: "{{ dotfiles_profile if dotfiles_profile in ['personal
 dotfiles_private_path: "{{ dotfiles_repo_path }}/{{ dotfiles_private_profile }}"
 dotfiles_gnome_switch_to_application_shortcuts:
   - key: switch-to-application-1
-    value: "['<Super><Control>g']"
-  - key: switch-to-application-2
-    value: "['<Super><Control>t']"
-  - key: switch-to-application-3
-    value: "['<Super><Control>b']"
-  - key: switch-to-application-4
-    value: "['<Super><Control>c']"
-  - key: switch-to-application-5
-    value: "['<Super><Control>v']"
-  - key: switch-to-application-6
-    value: "['<Super><Control>e']"
-  - key: switch-to-application-7
     value: "['<Super><Control>m']"
-  - key: switch-to-application-8
-    value: "['<Super><Control>comma']"
-  - key: switch-to-application-9
+  - key: switch-to-application-2
+    value: "['<Super><Control>s']"
+  - key: switch-to-application-3
+    value: "['<Super><Control>v']"
+  - key: switch-to-application-4
+    value: "['<Super><Control>b']"
+  - key: switch-to-application-5
+    value: "['<Super><Control>g']"
+  - key: switch-to-application-6
     value: "['<Super><Control>i']"
+  - key: switch-to-application-7
+    value: "['<Super><Control>c']"
+  - key: switch-to-application-8
+    value: "['<Super><Control>e']"
+  - key: switch-to-application-9
+    value: "['<Super><Control>comma']"
 dotfiles_gnome_favorite_applications: []
 
 # Preferences captured with `dconf dump /org/gnome/shell/extensions/<name>/`.
