@@ -27,6 +27,12 @@ Neovim (LazyVim), tmux, Ghostty, Zsh, Starship, Sesh, mise, fzf, ripgrep, zoxide
 - `Ctrl + h/j/k/l`: move between tmux panes and Neovim splits
 - `Ctrl + Alt + U/D`: scroll in TUIs; `U` also scrolls tmux history from a shell, and `D` pages back down
 
+### Fedora Sway
+
+- The Sway package adds snippets to Fedora's layered `/etc/sway/config`; other Sway setups need to include `~/.config/sway/config.d/*` and define `$mod`.
+- `Ctrl + Super + h/j/k/l`: focus a window; `Ctrl + Alt + h/j/k/l`: move it
+- Fedora's default shortcuts remain available; see `/etc/sway/config` for the terminal, launcher, workspace, and window controls.
+
 ## Troubleshooting
 
 See [INSTALL_MANUAL.md](INSTALL_MANUAL.md#troubleshooting).

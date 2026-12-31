@@ -15,6 +15,7 @@ dotfiles_profile_stow_packages:
   - nvim
   - sesh
   - starship
+  - sway
   - tmux
   - vim
   - yazi
