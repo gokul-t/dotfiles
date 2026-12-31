@@ -29,7 +29,7 @@ dotfiles_gnome_switch_to_application_shortcuts:
   - key: switch-to-application-4
     value: "['<Super><Control>b']"
   - key: switch-to-application-5
-    value: "['<Super><Control>g']"
+    value: "['<Super><Control>Return']"
   - key: switch-to-application-6
     value: "['<Super><Control>i']"
   - key: switch-to-application-7
