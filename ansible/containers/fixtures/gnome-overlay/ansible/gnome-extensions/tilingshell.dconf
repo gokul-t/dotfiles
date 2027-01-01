@@ -1,0 +1,7 @@
+# Tiling Shell version: 18.0
+[/]
+inner-gaps=uint32 8
+last-version-name-installed='snapshot-version'
+layouts-json='[{"id":"test","tiles":[{"x":0,"y":0,"width":1,"height":1}]}]'
+overridden-settings='{"unsafe":"snapshot"}'
+selected-layouts=[['snapshot']]

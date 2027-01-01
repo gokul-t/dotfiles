@@ -52,3 +52,9 @@
   vars:
     dotfiles_gnome_extension_prefs_dir: "{{ role_path }}/files/gnome-extensions"
   when: ansible_facts['env']['DESKTOP_SESSION'] | default('') | lower == 'gnome'
+
+- name: Restore private Tiling Shell preferences
+  ansible.builtin.import_tasks: gnome-tilingshell.yml
+  when:
+    - dotfiles_private_enabled | bool
+    - ansible_facts['env']['DESKTOP_SESSION'] | default('') | lower == 'gnome'

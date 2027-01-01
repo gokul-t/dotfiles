@@ -1,0 +1,67 @@
+---
+- name: Initialize Tiling Shell compatibility
+  ansible.builtin.set_fact:
+    dotfiles_tilingshell_compatible: false
+
+- name: Find private Tiling Shell snapshot
+  ansible.builtin.stat:
+    path: "{{ dotfiles_private_path }}/ansible/gnome-extensions/tilingshell.dconf"
+  register: dotfiles_tilingshell_snapshot
+
+- name: Find installed Tiling Shell metadata
+  ansible.builtin.stat:
+    path: "{{ dotfiles_tilingshell_metadata_path if dotfiles_tilingshell_metadata_path is defined else ansible_facts['env']['HOME'] ~ '/.local/share/gnome-shell/extensions/tilingshell@ferrarodomenico.com/metadata.json' }}"
+  register: dotfiles_tilingshell_metadata
+  when: dotfiles_tilingshell_snapshot.stat.isreg | default(false)
+
+- name: Read installed Tiling Shell metadata
+  ansible.builtin.slurp:
+    src: "{{ dotfiles_tilingshell_metadata.stat.path }}"
+  register: dotfiles_tilingshell_metadata_content
+  when: dotfiles_tilingshell_metadata.stat.isreg | default(false)
+
+- name: Check Tiling Shell snapshot compatibility
+  ansible.builtin.set_fact:
+    dotfiles_tilingshell_compatible: >-
+      {{ snapshot_version | length > 0 and installed_version == snapshot_version }}
+  vars:
+    snapshot: "{{ lookup('ansible.builtin.file', dotfiles_tilingshell_snapshot.stat.path) }}"
+    snapshot_version: "{{ snapshot | regex_findall('(?m)^# Tiling Shell version: ([0-9][0-9.]*)$') | first | default('') }}"
+    installed_version: "{{ (dotfiles_tilingshell_metadata_content.content | b64decode | from_json)['version-name'] | default('') | string }}"
+  when: dotfiles_tilingshell_metadata.stat.isreg | default(false)
+
+- name: Warn when Tiling Shell snapshot cannot be restored
+  ansible.builtin.debug:
+    msg: "Skipping Tiling Shell preferences: the extension is missing or its version does not match the private snapshot."
+  when:
+    - dotfiles_tilingshell_snapshot.stat.isreg | default(false)
+    - not (dotfiles_tilingshell_compatible | default(false) | bool)
+
+- name: Read portable Tiling Shell settings
+  ansible.builtin.command:
+    argv:
+      - dconf
+      - read
+      - "/org/gnome/shell/extensions/tilingshell/{{ item.split('=', 1)[0] }}"
+  loop: "{{ (lookup('ansible.builtin.file', dotfiles_tilingshell_snapshot.stat.path).splitlines() | select('match', '^[a-z0-9-]+=') | reject('match', '^(overridden-settings|last-version-name-installed|selected-layouts)=') | list) if (dotfiles_tilingshell_compatible | default(false) | bool) else [] }}"
+  loop_control:
+    label: "{{ item.split('=', 1)[0] }}"
+  register: dotfiles_tilingshell_current
+  changed_when: false
+  check_mode: false
+  when: dotfiles_tilingshell_compatible | default(false) | bool
+
+- name: Restore portable Tiling Shell settings
+  ansible.builtin.command:
+    argv:
+      - dconf
+      - write
+      - "/org/gnome/shell/extensions/tilingshell/{{ item.item.split('=', 1)[0] }}"
+      - "{{ item.item.split('=', 1)[1] }}"
+  loop: "{{ dotfiles_tilingshell_current.results | default([]) }}"
+  loop_control:
+    label: "{{ item.item.split('=', 1)[0] }}"
+  when:
+    - not item.skipped | default(false)
+    - item.stdout | trim != item.item.split('=', 1)[1] | trim
+  changed_when: true

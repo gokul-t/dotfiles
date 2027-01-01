@@ -1,0 +1,46 @@
+---
+- name: Verify portable Tiling Shell preferences
+  hosts: workstation
+  gather_facts: false
+  vars:
+    dotfiles_private_path: "{{ playbook_dir }}/fixtures/gnome-overlay"
+    dotfiles_tilingshell_metadata_path: "{{ playbook_dir }}/fixtures/tilingshell-metadata.json"
+    dotfiles_test_tiling_compatible: true
+  tasks:
+    - name: Check whether test settings have been seeded
+      ansible.builtin.command: dconf read /org/gnome/shell/extensions/tilingshell/test-marker
+      register: dotfiles_test_tiling_seed
+      changed_when: false
+
+    - name: Seed target settings
+      ansible.builtin.command:
+        argv: [dconf, write, "/org/gnome/shell/extensions/tilingshell/{{ item.key }}", "{{ item.value }}"]
+      loop:
+        - { key: test-marker, value: "'seeded'" }
+        - { key: inner-gaps, value: "uint32 4" }
+        - { key: overridden-settings, value: "'target-override'" }
+        - { key: selected-layouts, value: "[['target']]" }
+        - { key: last-version-name-installed, value: "'target-version'" }
+      when: dotfiles_test_tiling_seed.stdout | length == 0
+      changed_when: false
+
+    - name: Restore Tiling Shell preferences
+      ansible.builtin.include_tasks: ../roles/user-tools/tasks/gnome-tilingshell.yml
+
+    - name: Read target settings
+      ansible.builtin.command:
+        argv: [dconf, read, "/org/gnome/shell/extensions/tilingshell/{{ item }}"]
+      loop: [inner-gaps, layouts-json, overridden-settings, selected-layouts, last-version-name-installed, test-marker]
+      register: dotfiles_test_tiling_values
+      changed_when: false
+
+    - name: Verify version guard and machine-specific state
+      ansible.builtin.assert:
+        that:
+          - dotfiles_tilingshell_compatible | bool == dotfiles_test_tiling_compatible | bool
+          - dotfiles_test_tiling_values.results[0].stdout == ('uint32 8' if dotfiles_test_tiling_compatible | bool else 'uint32 4')
+          - (dotfiles_test_tiling_values.results[1].stdout | length > 0) == (dotfiles_test_tiling_compatible | bool)
+          - dotfiles_test_tiling_values.results[2].stdout == "'target-override'"
+          - dotfiles_test_tiling_values.results[3].stdout == "[['target']]"
+          - dotfiles_test_tiling_values.results[4].stdout == "'target-version'"
+          - dotfiles_test_tiling_values.results[5].stdout == "'seeded'"

@@ -118,6 +118,12 @@ dconf dump /org/gnome/shell/extensions/<name>/ \
   > ansible/roles/user-tools/files/gnome-extensions/<name>.dconf
 ```
 
+Tiling Shell is handled separately when a private overlay contains
+`ansible/gnome-extensions/tilingshell.dconf`. Its portable settings and layouts
+are restored only when the installed extension version matches the snapshot;
+monitor selections and temporary GNOME override state are left untouched.
+See the private overlay's backup documentation for capture and recovery.
+
 Log out and back in once on Wayland after installing an extension.
 
 GNOME favorites are not changed by default. To restore a machine-specific dock,

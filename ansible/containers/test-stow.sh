@@ -124,6 +124,12 @@ if command -v dbus-run-session >/dev/null && command -v dconf >/dev/null; then
     grep -Eq "changed=0" "$DOTFILES_GNOME_TEST_WORK/gnome-prefs-second.log"
     ansible-playbook -i ansible/inventory.ini ansible/containers/test-gnome-prefs.yml \
       -e dotfiles_private_enabled=false >/dev/null
+    ansible-playbook -i ansible/inventory.ini ansible/containers/test-gnome-tilingshell.yml \
+      | tee "$DOTFILES_GNOME_TEST_WORK/tilingshell-first.log"
+    grep -Eq "changed=[1-9]" "$DOTFILES_GNOME_TEST_WORK/tilingshell-first.log"
+    ansible-playbook -i ansible/inventory.ini ansible/containers/test-gnome-tilingshell.yml \
+      | tee "$DOTFILES_GNOME_TEST_WORK/tilingshell-second.log"
+    grep -Eq "changed=0" "$DOTFILES_GNOME_TEST_WORK/tilingshell-second.log"
     if [[ "${DOTFILES_TEST_PRIVATE:-false}" == true && -f personal/ansible/gnome-extensions/blur-my-shell.dconf ]]; then
       ansible-playbook -i ansible/inventory.ini ansible/containers/test-gnome-personal-prefs.yml \
         | tee "$DOTFILES_GNOME_TEST_WORK/gnome-personal-prefs-first.log"
@@ -132,6 +138,18 @@ if command -v dbus-run-session >/dev/null && command -v dconf >/dev/null; then
         | tee "$DOTFILES_GNOME_TEST_WORK/gnome-personal-prefs-second.log"
       grep -Eq "changed=0" "$DOTFILES_GNOME_TEST_WORK/gnome-personal-prefs-second.log"
     fi
+  '
+  mkdir -p "$work/gnome-tilingshell-incompatible"
+  XDG_CONFIG_HOME="$work/gnome-tilingshell-incompatible" dbus-run-session -- bash -euo pipefail -c '
+    ansible-playbook -i ansible/inventory.ini ansible/containers/test-gnome-tilingshell.yml \
+      -e "dotfiles_tilingshell_metadata_path=$PWD/ansible/containers/fixtures/tilingshell-newer-metadata.json" \
+      -e dotfiles_test_tiling_compatible=false
+    ansible-playbook -i ansible/inventory.ini ansible/containers/test-gnome-tilingshell.yml \
+      -e "dotfiles_tilingshell_metadata_path=$PWD/ansible/containers/fixtures/missing-tilingshell.json" \
+      -e dotfiles_test_tiling_compatible=false
+    ansible-playbook -i ansible/inventory.ini ansible/containers/test-gnome-tilingshell.yml \
+      -e "dotfiles_private_path=$PWD/ansible/containers/fixtures/missing-overlay" \
+      -e dotfiles_test_tiling_compatible=false
   '
 else
   printf 'Skipping GNOME preference checks: dbus-run-session and dconf are required.\n'
