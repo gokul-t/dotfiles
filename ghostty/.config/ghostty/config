@@ -34,9 +34,7 @@ keybind = ctrl+alt+d=csi:6~
 
 # Use Ctrl+Super+F for fullscreen, keeping Ctrl+Enter available to applications.
 keybind = ctrl+enter=unbind
-# Also tell tmux to show/hide its clock in the same keypress.
 keybind = cmd+ctrl+f=toggle_fullscreen
-keybind = chain=text:\x02C
 
 command = /bin/sh -l -c 'if [ "$(uname)" = Darwin ]; then PATH="/opt/homebrew/bin:$PATH"; fi; tmux attach-session || sesh connect "Notes 📓"; exec zsh -l'
 
